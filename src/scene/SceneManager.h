@@ -10,37 +10,29 @@
 
 class SceneManager {
     ECSWorld *m_ecs;
-    bool m_IsPlayMode = true;
+    bool m_IsPlayMode = false;
     bool m_IsDebugPaused = false;
 
     std::string m_currentScenePath;
 
-    glm::vec3 m_SavedEditorCameraPos;
-    float m_SavedEditorCameraYaw;
-    float m_SavedEditorCameraPitch;
-
-    glm::vec3 m_SavedDebugCameraPos;
-    float m_SavedDebugCameraYaw;
-    float m_SavedDebugCameraPitch;
-    bool m_HasSavedDebugCamera = false;
+    SubscriberID m_onPause{};
+    SubscriberID m_onResume{};
 
 public:
-    SceneManager(ECSWorld *ecs);
+    explicit SceneManager(ECSWorld *ecs);
+    ~SceneManager();
 
     void StartPlayMode();
-
     void StopPlayMode();
 
     void PauseScripts();
-
     void ResumeScripts();
 
-    bool IsInPlayMode();
+    [[nodiscard]] bool IsInPlayMode() const { return m_IsPlayMode; }
+    std::string GetCurrentScenePath() { return m_currentScenePath; }
 
     void SetCurrentScenePath(const std::string &path) { m_currentScenePath = path; }
-    void SetPlayMode(bool playMode) { m_IsPlayMode = playMode; }
-
-    std::string GetCurrentScenePath() { return m_currentScenePath; }
+    void SetPlayMode(const bool playMode) { m_IsPlayMode = playMode; }
 
 private:
     void RegisterSceneCommands();

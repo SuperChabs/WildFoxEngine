@@ -73,6 +73,11 @@ public:
         }
     }
 
+    template<typename T, auto Func, typename Instance>
+    [[nodiscard]] entt::connection OnDestroy(Instance &instance) {
+        return registry.on_destroy<T>().template connect<Func>(instance);
+    }
+
     /// @brief Destroys every entity except those tagged with c_Persistent
     void Clear();
 

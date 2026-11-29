@@ -1,20 +1,18 @@
 #include "AudioPanel.h"
+
 #include <string>
-#include <cstdio>
+
+#include "FileSelector.h"
 
 void AudioPanel::Render(ECSWorld *ecs, entt::entity entity) {
-    bool hasSource = ecs->HasComponent<c_AudioSource>(entity);
-    bool hasListener = ecs->HasComponent<c_AudioListener>(entity);
-    if (!hasSource && !hasListener) return;
+    const bool hasSource = ecs->HasComponent<c_AudioSource>(entity);
+    if (!hasSource) return;
 
     if (!ImGui::CollapsingHeader("Audio"))
         return;
 
     if (hasSource)
         RenderSource(ecs, entity);
-
-    if (hasListener)
-        RenderListener(ecs, entity);
 }
 
 void AudioPanel::RenderSource(ECSWorld *ecs, entt::entity entity) {
@@ -23,16 +21,21 @@ void AudioPanel::RenderSource(ECSWorld *ecs, entt::entity entity) {
     ImGui::Text("Audio Source");
     ImGui::Separator();
 
-    ImGui::Text("Current Path: %s", audio.path.empty() ? "<none>" : audio.path.c_str());
-    ImGui::InputText("New Path", m_pathBuffer, sizeof(m_pathBuffer));
+    RenderOpenFileDialog("Audio Path##path", m_pathBuffer);
 
     if (ImGui::Button("Apply Audio Path", ImVec2(-1, 0))) {
         if (m_pathBuffer[0] != '\0') {
             audio.path = std::string(m_pathBuffer);
-            audio._playing = false;
+            audio.request = AudioRequest::STOP;
             m_pathBuffer[0] = '\0';
         }
     }
+
+    if (ImGui::Button("Play"))
+        audio.request = AudioRequest::PLAY;
+    ImGui::SameLine();
+    if (ImGui::Button("Stop"))
+        audio.request = AudioRequest::STOP;
 
     ImGui::DragFloat("Volume", &audio.volume, 0.01f, 0.0f, 10.0f);
     ImGui::DragFloat("Pitch", &audio.pitch, 0.01f, 0.1f, 4.0f);
@@ -40,12 +43,23 @@ void AudioPanel::RenderSource(ECSWorld *ecs, entt::entity entity) {
     ImGui::Checkbox("Spatial", &audio.spatical);
     ImGui::Checkbox("Play on Start", &audio.playOnStart);
 
+    if (audio.spatical) {
+        ImGui::DragFloat("Min Distance", &audio.minDistance, 0.1f, 0.0f, audio.maxDistance);
+        ImGui::DragFloat("Max Distance", &audio.maxDistance, 0.1f, audio.minDistance, 1000.0f);
+        ImGui::DragFloat("Rolloff", &audio.rolloff, 0.01f, 0.0f, 10.0f);
+    }
+
     ImGui::Spacing();
 }
 
-void AudioPanel::RenderListener(ECSWorld *ecs, entt::entity entity) {
-    ImGui::Text("Audio Listener");
-    ImGui::Separator();
-    ImGui::TextWrapped("This entity is used as the OpenAL listener if present.");
-    ImGui::Spacing();
+void AudioPanel::RenderOpenFileDialog(const std::string &name, std::string &path) {
+    auto &dialog = FileSelector::Instance();
+
+    if (ImGui::Button(name.c_str())) {
+        dialog.OpenFile();
+    }
+
+    if (dialog.Render())
+        if (dialog.SelectedOpenFile())
+            path = dialog.GetSelectedPath().generic_string();
 }

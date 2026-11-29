@@ -64,32 +64,30 @@ bool Engine::OnInitialize() {
     window->SetCursorPosCallback(MouseCallback);
     window->SetScrollCallback(Input::ScrollCallback);
 
-    m_ecsModule = InitModule<ECSModule>();
-    if (!m_ecsModule) return false;
+    m_ecsModule       = InitModule<ECSModule>();
+    if (!m_ecsModule)        return false;
 
-    m_resourceModule = InitModule<ResourceModule>();
-    if (!m_resourceModule) return false;
+    m_resourceModule  = InitModule<ResourceModule>();
+    if (!m_resourceModule)  return false;
 
     m_renderingModule = InitModule<RenderingModule>(glfwWin, m_ecsModule->GetECS(), mm);
     if (!m_renderingModule) return false;
 
-    m_sceneModule = InitModule<SceneModule>(m_ecsModule->GetECS());
-    if (!m_sceneModule) return false;
+    m_sceneModule     = InitModule<SceneModule>(m_ecsModule->GetECS());
+    if (!m_sceneModule)     return false;
 
-    m_physicsModule = InitModule<PhysicsModule>(m_ecsModule->GetECS());
-    if (!m_physicsModule) return false;
+    m_physicsModule   = InitModule<PhysicsModule>(m_ecsModule->GetECS());
+    if (!m_physicsModule)   return false;
     m_physicsModule->SetShouldUpdate(false);
 
-    m_scriptModule = InitModule<ScriptModule>(mm);
-    if (!m_scriptModule) return false;
+    m_audioModule     = InitModule<AudioModule>(m_ecsModule->GetECS());
+    if (!m_audioModule)     return false;
 
-    m_uiModule = InitModule<UIModule>(m_ecsModule->GetECS(), m_sceneModule->GetSceneManager(), mm, glfwWin);
-    if (!m_uiModule) return false;
+    m_scriptModule    = InitModule<ScriptModule>(mm);
+    if (!m_scriptModule)    return false;
 
-    // audioSystem = std::make_unique<AudioSystem>();
-    // if (!audioSystem->Init()) {
-    //     Logger::Log(LogLevel::CRITICAL, "AudioSystem failed to initialize");
-    // }
+    m_uiModule        = InitModule<UIModule>(m_ecsModule->GetECS(), m_sceneModule->GetSceneManager(), mm, glfwWin);
+    if (!m_uiModule)        return false;
 
     m_ech = std::make_unique<EditorCommandHandler>(mm);
     m_ech->RegisterAllCommands();
@@ -117,9 +115,6 @@ void Engine::OnSimulation(const float deltaTime) {
 
 void Engine::OnUpdate(const float deltaTime) {
     ProcessInput();
-
-    // if (audioSystem)
-    //     audioSystem->Update(ecsModule->GetECS());
 
     mm->UpdateAll(deltaTime);
 }
@@ -151,9 +146,6 @@ void Engine::OnRender() {
 void Engine::OnShutdown() {
     Logger::Log(LogLevel::INFO, "Shutting down engine...");
     Logger::Log(LogLevel::INFO, "==================================");
-
-    // if (audioSystem)
-    //     audioSystem->Shutdown();
 
     mm->ShutdownAll();
 

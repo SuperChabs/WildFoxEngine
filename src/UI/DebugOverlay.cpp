@@ -306,7 +306,7 @@ void DebugOverlay::RenderInspectorTab(ECSWorld *ecs, MaterialManager *materialMa
         lightPanel.Render(ecs, m_selected);
     if (ecs->HasComponent<c_Camera>(m_selected) && ecs->HasComponent<c_CameraOrientation>(m_selected))
         cameraPanel.Render(ecs, m_selected);
-    if (ecs->HasComponent<c_AudioSource>(m_selected) || ecs->HasComponent<c_AudioListener>(m_selected))
+    if (ecs->HasComponent<c_AudioSource>(m_selected))
         audioPanel.Render(ecs, m_selected);
     if (ecs->HasComponent<c_Script>(m_selected))
         scriptPanel.Render(ecs, m_selected);
@@ -331,10 +331,6 @@ void DebugOverlay::RenderInspectorTab(ECSWorld *ecs, MaterialManager *materialMa
         if (!ecs->HasComponent<c_AudioSource>(m_selected))
             if (ImGui::MenuItem("Audio Source"))
                 ecs->AddComponent<c_AudioSource>(m_selected);
-
-        if (!ecs->HasComponent<c_AudioListener>(m_selected))
-            if (ImGui::MenuItem("Audio Listener"))
-                ecs->AddComponent<c_AudioListener>(m_selected);
 
         if (!ecs->HasComponent<c_Material>(m_selected))
             if (ImGui::MenuItem("Material"))
@@ -376,10 +372,6 @@ void DebugOverlay::RenderInspectorTab(ECSWorld *ecs, MaterialManager *materialMa
         if (ecs->HasComponent<c_AudioSource>(m_selected))
             if (ImGui::MenuItem("Audio Source"))
                 ecs->RemoveComponent<c_AudioSource>(m_selected);
-
-        if (ecs->HasComponent<c_AudioListener>(m_selected))
-            if (ImGui::MenuItem("Audio Listener"))
-                ecs->RemoveComponent<c_AudioListener>(m_selected);
 
         if (ecs->HasComponent<c_RigidBody>(m_selected))
             if (ImGui::MenuItem("RigidBody"))
@@ -424,6 +416,9 @@ void DebugOverlay::RenderUpperMenuTab() {
 
     if (ImGui::MenuItem("HitBox"))
         Execute("onCreateBoxHitbox");
+
+    if (ImGui::MenuItem("Audio Source"))
+        Execute("onCreateAudioSource");
 
     if (ImGui::MenuItem("Script Editor"))
         editor.Show();

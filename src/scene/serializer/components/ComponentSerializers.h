@@ -12,5 +12,4 @@
 #include "scene/serializer/components/ColliderSerializer.h"
 //#include "scene/serializer/components/HierarchyDerializer.h"
 #include "../IComponentSerializer.h"
-#include "scene/serializer/components/AudioListenerSerializer.h"
 #include "scene/serializer/components/AudioSourceSerializer.h"

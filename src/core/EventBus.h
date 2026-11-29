@@ -20,7 +20,7 @@ class EventBus {
 public:
     void RegisterEvent(const EventID &name);
 
-    SubscriberID Subscribe(const EventID &name, Callback callback);
+    [[nodiscard]] SubscriberID Subscribe(const EventID &name, Callback callback);
 
     void Unsubscribe(const EventID &name, SubscriberID id);
 

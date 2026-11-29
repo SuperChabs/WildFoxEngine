@@ -194,3 +194,7 @@ long time no see. im in 11th Grade now and it seems not so difficult as i expect
 - rewrite hierarchy component
 - add `ForEachChild` method to `ECSWorld` class
 - update child-parent relationship interaction in `ModelLoder` and UI
+
+### v0.10
+##### 29.11.2026
+- add audio, hell yeah

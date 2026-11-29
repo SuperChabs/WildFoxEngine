@@ -67,7 +67,6 @@ void SerializerRegistry::RegisterDefaultSerializers() {
     RegisterSerializer<CameraSerializer>("camera");
     RegisterSerializer<ScriptSerializer>("script");
     RegisterSerializer<AudioSourceSerializer>("audioSource");
-    RegisterSerializer<AudioListenerSerializer>("audioListener");
     RegisterSerializer<VisibilitySerializer>("visibility");
     RegisterSerializer<IconSerializer>("icon");
     RegisterSerializer<RigidBodySerializer>("rigidBody");

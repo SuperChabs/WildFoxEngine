@@ -1,10 +1,12 @@
 #include "AudioSystem.h"
-#include <entt/entt.hpp>
-#include <cstring>
-#include <fstream>
-#include <stdexcept>
 
-bool AudioSystem::Init() {
+#include <sndfile.h>
+#include <entt/entt.hpp>
+
+#include "core/EventBus.h"
+#include "core/Events.h"
+
+bool AudioSystem::Init(ECSWorld *world) {
     m_device = alcOpenDevice(nullptr);
     if (!m_device) return false;
 
@@ -13,32 +15,74 @@ bool AudioSystem::Init() {
 
     alListener3f(AL_POSITION, 0, 0, 0);
     alListener3f(AL_VELOCITY, 0, 0, 0);
+    alDistanceModel(AL_INVERSE_DISTANCE_CLAMPED);
+
+    m_world = world;
+
+    m_onPlayID = GetEventBus().Subscribe(Events::PlayModeStarted, [this](const std::any &) {
+        m_world->Each<c_AudioSource>([](entt::entity, c_AudioSource &audio) {
+            if (audio.playOnStart)
+                audio.request = AudioRequest::PLAY;
+        });
+    });
+
+    m_onStopID = GetEventBus().Subscribe(Events::PlayModeStopped, [this](const std::any &) {
+        m_world->Each<c_AudioSource>([](entt::entity, c_AudioSource &audio) {
+            audio.request = AudioRequest::STOP;
+        });
+    });
+
+    m_onSourceDestroyed = m_world->OnDestroy<c_AudioSource, &AudioSystem::OnSourceDestroyed>(*this);
 
     return true;
 }
 
+void AudioSystem::Update() {
+    SyncListeners(m_world);
+    SyncSources(m_world);
+    CleanUpOneShot();
+}
+
+void AudioSystem::OnSourceDestroyed(const entt::entity entity) const {
+    const auto &audio = m_world->GetComponent<c_AudioSource>(entity);
+
+    if (audio._alSource != 0) {
+        alSourceStop(audio._alSource);
+        alDeleteSources(1, &audio._alSource);
+    }
+}
+
 void AudioSystem::Shutdown() {
-    for (auto &buf: m_bufferCache | std::views::values)
-        alDeleteBuffers(1, &buf);
+    m_onSourceDestroyed.release();
+
+    GetEventBus().Unsubscribe(Events::PlayModeStarted, m_onPlayID);
+    GetEventBus().Unsubscribe(Events::PlayModeStopped, m_onStopID);
 
     for (auto &src: m_oneShotSources)
         alDeleteSources(1, &src);
+    m_oneShotSources.clear();
+
+    m_world->Each<c_AudioSource>([](entt::entity, c_AudioSource &audio) {
+        if (audio._alSource != 0) {
+            alSourceStop(audio._alSource);
+            alDeleteSources(1, &audio._alSource);
+            audio._alSource = 0;
+        }
+    });
+
+    for (auto &buf: m_bufferCache | std::views::values)
+        alDeleteBuffers(1, &buf);
+    m_bufferCache.clear();
 
     alcMakeContextCurrent(nullptr);
     alcDestroyContext(m_context);
     alcCloseDevice(m_device);
 }
 
-void AudioSystem::Update(ECSWorld *ecs) {
-    SyncLiseners(ecs);
-    SyncSources(ecs);
-    CleanUpOneShot();
-}
-
 ALuint AudioSystem::LoadBuffer(const std::string &path) {
     if (const auto it = m_bufferCache.find(path); it != m_bufferCache.end()) return it->second;
 
-    const ALuint buf = LoadWavFromDisk(path);
+    const ALuint buf = LoadSoundFromDisk(path);
     m_bufferCache[path] = buf;
     return buf;
 }
@@ -60,27 +104,25 @@ void AudioSystem::PlayOneShot(const std::string &path, float volume, float pitch
     m_oneShotSources.push_back(source);
 }
 
-void AudioSystem::SyncLiseners(ECSWorld *ecs) {
+void AudioSystem::SyncListeners(ECSWorld *ecs) {
     bool listenerFound = false;
-    ecs->Each<c_AudioListener, c_Transform>([&](entt::entity, const c_Transform &transform) {
-        if (!listenerFound) {
-            SetListenerTransform(transform);
-            listenerFound = true;
-        }
+    ecs->Each<c_Transform, c_CameraOrientation, c_Camera>(
+        [&](entt::entity, const c_Transform &t, c_CameraOrientation &c, c_Camera &cam) {
+            if (!listenerFound && cam.isMainCamera) {
+                SetListenerTransform(t, c);
+                listenerFound = true;
+            }
     });
 
     if (!listenerFound) {
-        constexpr c_Transform defaultTransform;
-        SetListenerTransform(defaultTransform);
+        constexpr c_Transform defaultTransform{};
+        constexpr c_CameraOrientation defaultCameraOrientation{};
+        SetListenerTransform(defaultTransform, defaultCameraOrientation);
     }
 }
 
 void AudioSystem::SyncSources(ECSWorld *ecs) {
     ecs->Each<c_AudioSource>([&](const entt::entity entity, c_AudioSource &audio) {
-        const c_Transform *transform = nullptr;
-        if (ecs->HasComponent<c_Transform>(entity))
-            transform = &ecs->GetComponent<c_Transform>(entity);
-
         if (audio.path.empty())
             return;
 
@@ -99,28 +141,26 @@ void AudioSystem::SyncSources(ECSWorld *ecs) {
         alSourcef(audio._alSource, AL_PITCH, audio.pitch);
         alSourcei(audio._alSource, AL_LOOPING, audio.loop ? AL_TRUE : AL_FALSE);
         alSource3f(audio._alSource, AL_VELOCITY, 0.0f, 0.0f, 0.0f);
+        alSourcef(audio._alSource, AL_REFERENCE_DISTANCE, audio.minDistance);
+        alSourcef(audio._alSource, AL_MAX_DISTANCE, audio.maxDistance);
+        alSourcef(audio._alSource, AL_ROLLOFF_FACTOR, audio.rolloff);
 
-        if (audio.spatical && transform) {
+        if (audio.spatical && ecs->HasComponent<c_Transform>(entity)) {
+            const glm::vec3 position = ecs->GetGlobalTransform(entity)[3];
             alSourcei(audio._alSource, AL_SOURCE_RELATIVE, AL_FALSE);
-            alSource3f(audio._alSource, AL_POSITION, transform->position.x, transform->position.y,
-                       transform->position.z);
+            alSource3f(audio._alSource, AL_POSITION, position.x, position.y, position.z);
         } else {
             alSourcei(audio._alSource, AL_SOURCE_RELATIVE, AL_TRUE);
             alSource3f(audio._alSource, AL_POSITION, 0.0f, 0.0f, 0.0f);
         }
 
-        if (audio.playOnStart && !audio._playing) {
+        if (audio.request == AudioRequest::PLAY) {
             alSourcePlay(audio._alSource);
-            audio._playing = true;
-        } else if (audio._playing) {
-            ALint state = 0;
-            alGetSourcei(audio._alSource, AL_SOURCE_STATE, &state);
-            if (state != AL_PLAYING) {
-                if (audio.loop)
-                    alSourcePlay(audio._alSource);
-                else
-                    audio._playing = false;
-            }
+            audio.request = AudioRequest::NONE;
+        }
+        else if (audio.request == AudioRequest::STOP) {
+            alSourceStop(audio._alSource);
+            audio.request = AudioRequest::NONE;
         }
     });
 }
@@ -139,43 +179,40 @@ void AudioSystem::CleanUpOneShot() {
         });
 }
 
-ALuint LoadWavFromDisk(const std::string &path) {
-    std::ifstream file(path, std::ios::binary);
-    if (!file) {
-        Logger::Log(LogLevel::ERROR, "AudioSystem: cannot open " + path);
-        throw std::runtime_error("AudioSystem: cannot open " + path);
+ALuint LoadSoundFromDisk(const std::string &path) {
+    // read file
+    SF_INFO info = {};
+    SNDFILE *file = sf_open(path.c_str(), SFM_READ, &info);
+    if (file == nullptr) {
+        Logger::Log(LogLevel::ERROR, "AudioSystem: cannot open " + path + " " + sf_strerror(nullptr));
+        return 0;
     }
 
-    WavHeader header{};
-    file.read(reinterpret_cast<char *>(&header), sizeof(header));
-
-    if (std::strncmp(header.riff, "RIFF", 4) != 0 || std::strncmp(header.wave, "WAVE", 4) != 0) {
-        Logger::Log(LogLevel::ERROR, "AudioSystem: invalid WAV file " + path);
-        throw std::runtime_error("AudioSystem: invalid WAV file " + path);
-    }
-
-    std::vector<char> data(header.dataSize);
-    file.read(data.data(), header.dataSize);
-
+    // choose sound format
     ALenum format;
-    if (header.channels == 1 && header.bitsPerSample == 8)
-        format = AL_FORMAT_MONO8;
-    else if (header.channels == 1 && header.bitsPerSample == 16)
+    if (info.channels == 1)
         format = AL_FORMAT_MONO16;
-    else if (header.channels == 2 && header.bitsPerSample == 8)
-        format = AL_FORMAT_STEREO8;
-    else if (header.channels == 2 && header.bitsPerSample == 16)
+    else if (info.channels == 2) {
         format = AL_FORMAT_STEREO16;
-    else
-        throw std::runtime_error("AudioSystem: unsupported WAV format " + path);
+        Logger::Log(LogLevel::WARNING, "AudioSystem: " + path + " is stereo, it won't be 3D-positioned");
+    }
+    else {
+        Logger::Log(LogLevel::ERROR, "AudioSystem: unsupported channels " + std::to_string(info.channels));
+        sf_close(file);
+        return 0;
+    }
 
+    // write sound in memory
+    const int64_t arrSize = info.frames * (format == AL_FORMAT_MONO16 ? 1 : 2);
+    std::vector<short> data(arrSize);
+    const int64_t framesRead = sf_readf_short(file, data.data(), info.frames);
+
+    sf_close(file);
+
+    // pass data onto openal
     ALuint buffer;
     alGenBuffers(1, &buffer);
-    alBufferData(buffer, format, data.data(),
-                 static_cast<ALsizei>(header.dataSize),
-                 static_cast<ALsizei>(header.sampleRate));
-
-    Logger::Log(LogLevel::INFO, "AudioSystem: open " + path);
+    alBufferData(buffer, format, data.data(), (ALsizei)(framesRead * info.channels * sizeof(short)), info.samplerate);
 
     return buffer;
 }

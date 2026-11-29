@@ -6,10 +6,14 @@
 #include "core/EventBus.h"
 #include "core/Events.h"
 
-SceneManager::SceneManager(ECSWorld *ecs)
-    : m_ecs(ecs) {
+SceneManager::SceneManager(ECSWorld *ecs) : m_ecs(ecs) {
     RegisterSceneCommands();
     RegisterDebugEvents();
+}
+
+SceneManager::~SceneManager() {
+    GetEventBus().Unsubscribe(Events::DebugPause,  m_onPause);
+    GetEventBus().Unsubscribe(Events::DebugResume, m_onResume);
 }
 
 void SceneManager::StartPlayMode() {
@@ -94,46 +98,39 @@ void SceneManager::ResumeScripts() {
     Logger::Log(LogLevel::INFO, "SceneManager: Scripts RESUMED");
 }
 
-bool SceneManager::IsInPlayMode() {
-    return m_IsPlayMode;
-}
-
 void SceneManager::RegisterSceneCommands() {
     CommandManager::RegisterCommand("onPlayGame",
-                                    [this](const CommandArgs &) {
-                                        if (m_IsPlayMode) {
-                                            Logger::Log(LogLevel::WARNING, "Already in play mode");
-                                            return;
-                                        }
+        [this](const CommandArgs &) {
+            if (m_IsPlayMode) {
+                Logger::Log(LogLevel::WARNING, "Already in play mode");
+                return;
+            }
 
-                                        Logger::Log(LogLevel::INFO, "=== ENTERING PLAY MODE ===");
-                                        StartPlayMode();
-                                    });
+            Logger::Log(LogLevel::INFO, "=== ENTERING PLAY MODE ===");
+            StartPlayMode();
+        });
 
     CommandManager::RegisterCommand("onStopGame",
-                                    [this](const CommandArgs &) {
-                                        if (!m_IsPlayMode) {
-                                            Logger::Log(LogLevel::WARNING, "Not in play mode");
-                                            return;
-                                        }
+        [this](const CommandArgs &) {
+            if (!m_IsPlayMode) {
+                Logger::Log(LogLevel::WARNING, "Not in play mode");
+                return;
+            }
 
-                                        Logger::Log(LogLevel::INFO, "=== EXITING PLAY MODE ===");
-                                        StopPlayMode();
-                                    });
+            Logger::Log(LogLevel::INFO, "=== EXITING PLAY MODE ===");
+            StopPlayMode();
+        });
 }
 
 void SceneManager::RegisterDebugEvents() {
-    GetEventBus().Subscribe(Events::DebugPause,
-                            [this](const std::any &) { PauseScripts(); });
-
-    GetEventBus().Subscribe(Events::DebugResume,
-                            [this](const std::any &) { ResumeScripts(); });
+    m_onPause  = GetEventBus().Subscribe(Events::DebugPause,  [this](const std::any &) { PauseScripts(); });
+    m_onResume = GetEventBus().Subscribe(Events::DebugResume, [this](const std::any &) { ResumeScripts(); });
 
     CommandManager::RegisterCommand("onDebugPauseToggle",
-                                    [this](const CommandArgs &) {
-                                        if (m_IsDebugPaused)
-                                            ResumeScripts();
-                                        else
-                                            PauseScripts();
-                                    });
+        [this](const CommandArgs &) {
+            if (m_IsDebugPaused)
+                ResumeScripts();
+            else
+                PauseScripts();
+        });
 }

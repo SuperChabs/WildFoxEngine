@@ -7,7 +7,6 @@
 
 #include "EngineCommandHandler.h"
 #include "application/Application.h"
-#include "ECS/systems/Systems.h"
 #include "core/ModuleManager.h"
 #include "rendering/RenderingModule.h"
 #include "resource/ResourceModule.h"
@@ -16,6 +15,7 @@
 #include "scene/SceneModule.h"
 #include "physics/PhysicsModule.h"
 #include "scripting/ScriptModule.h"
+#include "audio/AudioModule.h"
 
 /// @file Engine.h
 /// @brief Engine class
@@ -25,8 +25,6 @@
  * 
  */
 class Engine : public Application {
-    //std::unique_ptr<AudioSystem> audioSystem;
-
     std::unique_ptr<EditorCommandHandler> m_ech;
 
     ModuleManager   *mm{};
@@ -39,6 +37,7 @@ class Engine : public Application {
     ScriptModule    *m_scriptModule{};
     SceneModule     *m_sceneModule{};
     PhysicsModule   *m_physicsModule{};
+    AudioModule     *m_audioModule{};
 
     entt::entity gameCam = entt::null;
 

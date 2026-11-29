@@ -16,6 +16,7 @@ void CommandManager::RegisterCommand(const std::string &name, CommandFn fn) {
     }
 
     commands.emplace(name, std::move(fn));
+    Logger::Log(LogLevel::INFO, "Command '" + name + "' successfully registered");
 }
 
 void CommandManager::ExecuteCommand(const std::string &name, const CommandArgs &args) {

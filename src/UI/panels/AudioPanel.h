@@ -6,14 +6,12 @@
 #include "ECS/components/Components.h"
 
 class AudioPanel {
-private:
-    char m_pathBuffer[512] = "";
+    std::string m_pathBuffer;
 
 public:
     void Render(ECSWorld *ecs, entt::entity entity);
 
 private:
     void RenderSource(ECSWorld *ecs, entt::entity entity);
-
-    void RenderListener(ECSWorld *ecs, entt::entity entity);
+    static void RenderOpenFileDialog(const std::string &name, std::string &path);
 };
