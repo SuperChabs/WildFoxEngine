@@ -1,5 +1,8 @@
 #include "PhysicsControlPanel.h"
 
+#include <imgui.h>
+
+#include "ECS/components/Metadata.h"
 #include "physics/dynamics/BodyTransform.h"
 
 void PhysicsControlPanel::Render(ECSWorld *world, PhysicsModule *physicsModule, PhysicsDebugRenderSystem *debugSystem) {

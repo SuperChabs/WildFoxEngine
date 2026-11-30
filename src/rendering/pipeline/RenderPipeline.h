@@ -4,12 +4,11 @@
 #include <memory>
 #include <vector>
 
-#include <entt/entt.hpp>
-
+#include "ECS/components/Camera.h"
+#include "ECS/components/Transform.h"
 #include "rendering/passes/RenderPass.h"
 #include "rendering/core/GLContext.h"
 #include "resource/shader/ShaderManager.h"
-#include "ECS/components/Components.h"
 #include "rendering/core/Framebuffer.h"
 
 class RenderPipeline {
@@ -32,6 +31,6 @@ public:
     void AddPass(std::unique_ptr<RenderPass> pass);
 
     RenderPass *GetPass(const std::string &passName);
-    const std::string &GetName() const;
-    size_t GetPassCount() const;
+    [[nodiscard]] const std::string &GetName() const;
+    [[nodiscard]] size_t GetPassCount() const;
 };

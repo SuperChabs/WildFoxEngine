@@ -1,6 +1,9 @@
 #include "TransformSerializer.h"
+
 #include <glm/glm.hpp>
 #include <glm/gtx/euler_angles.hpp>
+
+#include "ECS/components/Transform.h"
 
 json TransformSerializer::Serialize(ECSWorld *world, entt::entity entity) {
     if (!world->HasComponent<c_Transform>(entity))

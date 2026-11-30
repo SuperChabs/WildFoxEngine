@@ -1,6 +1,7 @@
 #include "Window.h"
 
-#include <utility>
+#include <glad/glad.h>
+
 #include "core/logging/Logger.h"
 
 Window::Window(const int width, const int height, const char* title)

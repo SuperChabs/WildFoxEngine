@@ -4,7 +4,7 @@
 
 #include "core/ModuleManager.h"
 #include "core/IModule.h"
-#include "ECS/systems/ScriptSystem.h"
+#include "ScriptSystem.h"
 
 class ScriptModule : public IModule {
     std::unique_ptr<ScriptSystem> m_scriptSystem;

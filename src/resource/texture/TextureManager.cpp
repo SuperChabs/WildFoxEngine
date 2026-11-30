@@ -1,5 +1,8 @@
 #include "TextureManager.h"
 
+#include <glad/glad.h>
+#include <stb_image.h>
+
 TextureManager::~TextureManager() {
     UnloadAll();
 }

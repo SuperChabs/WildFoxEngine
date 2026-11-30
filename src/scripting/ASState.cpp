@@ -1,5 +1,7 @@
 #include "ASState.h"
 
+#include <cassert>
+
 asIScriptEngine *ASState::engine = nullptr;
 
 ASState::ASState() {

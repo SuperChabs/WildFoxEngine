@@ -1,5 +1,8 @@
 #include "MeshSerializer.h"
 
+#include "ECS/components/Metadata.h"
+#include "ECS/components/Rendering.h"
+
 json MeshSerializer::Serialize(ECSWorld *world, entt::entity entity) {
     json meshData;
 

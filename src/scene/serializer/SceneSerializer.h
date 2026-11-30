@@ -2,21 +2,14 @@
 
 #include <string>
 
-#include <entt/entt.hpp>
 #include <nlohmann/json.hpp>
 
 #include "ECS/World.h"
-#include "ECS/components/Components.h"
-#include "scene/Light.h"
 #include "resource/material/MaterialManager.h"
-#include "resource/texture/TextureManager.h"
-#include "scene/Mesh.h"
-#include "UI/ImGuiManager.h"
 #include "resource/model/ModelManager.h"
 
 #include "scene/serializer/SceneFileHandler.h"
 #include "scene/serializer/SerializerRegistry.h"
-#include "scene/serializer/components/ComponentSerializers.h"
 #include "scene/serializer/SceneMaterialSerializer.h"
 
 using json = nlohmann::json;

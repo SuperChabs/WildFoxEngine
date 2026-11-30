@@ -3,6 +3,7 @@
 #include <entt/entt.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include "core/logging/Logger.h"
+#include "ECS/components/Rendering.h"
 #include "UI/UICameraController.h"
 
 ShadowPass::ShadowPass(ShaderManager *sm, ECSWorld *world)

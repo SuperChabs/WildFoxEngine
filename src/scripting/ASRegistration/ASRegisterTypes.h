@@ -5,10 +5,9 @@
 
 #include <string>
 
-#define AS_CHECK(r, msg) if ((r) < 0) { Logger::Log(LogLevel::ERROR, std::string("AS Register failed: ") + msg + " code: " + std::to_string(r)); return; }
-
 #include "core/logging/Logger.h"
-#include "ECS/components/Components.h"
+#include "ASMakro.h"
+#include "ECS/components/Rendering.h"
 
 // vec4 operators
 inline void Vec4Add(const glm::vec4 &other, const glm::vec4 &self, glm::vec4 &out) { out = self + other; }

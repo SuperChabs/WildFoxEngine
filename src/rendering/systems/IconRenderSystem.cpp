@@ -1,8 +1,10 @@
 #include "IconRenderSystem.h"
-#include <entt/entt.hpp>
+
 #include <glm/gtc/matrix_transform.hpp>
 #include "core/logging/Logger.h"
-#include "ECS/components/Components.h"
+#include "ECS/components/Icon.h"
+#include "ECS/components/Rendering.h"
+#include "ECS/components/Transform.h"
 
 void IconRenderSystem::SetupQuad() {
     constexpr float quadVertices[] = {
@@ -43,10 +45,7 @@ void IconRenderSystem::Update(ECSWorld &world, ShaderManager &shaderManager, con
     glDisable(GL_DEPTH_TEST);
 
     world.Each<c_Transform, c_Icon, c_Visibility>(
-        [&](entt::entity entity,
-            const c_Transform &transform,
-            c_Icon &icon,
-            const c_Visibility &vis) {
+        [&](entt::entity, const c_Transform &transform, c_Icon &icon, const c_Visibility &vis) {
             if (!vis.isActive || !vis.visible) return;
 
             if (icon.textureID == 0 && !icon.iconTexturePath.empty()) {

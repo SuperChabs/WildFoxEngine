@@ -49,8 +49,9 @@ endif()
 # ------------------------------------------------------------------------------
 option(WFE_PORTABLE "Build a relocatable package for distribution" OFF)
 
-option(WFE_FETCH_ALL_DEPS
-        "Ignore system packages and always build dependencies from source" OFF)
+option(WFE_FETCH_ALL_DEPS "Ignore system packages and always build dependencies from source" OFF)
+
+option(WFE_USE_PCH "Use precompiled headers" ON)
 
 # How the 'assets' folder becomes visible next to the build output:
 #   LINK   - symlink (junction on Windows) to the source folder. Nothing is
@@ -263,13 +264,13 @@ FetchContent_MakeAvailable(
 )
 
 # ---------- Normalize target names (system vs. fetched) ----------
-wfe_ensure_target(glm::glm                    glm)
-wfe_ensure_target(assimp::assimp              assimp)
+wfe_ensure_target(glm::glm                     glm)
+wfe_ensure_target(assimp::assimp               assimp)
 wfe_ensure_target(nlohmann_json::nlohmann_json nlohmann_json)
-wfe_ensure_target(OpenAL::OpenAL              OpenAL openal)
-wfe_ensure_target(SndFile::sndfile            sndfile)
-wfe_ensure_target(glad::glad                  glad)
-wfe_ensure_target(Angelscript::angelscript    Angelscript angelscript)
+wfe_ensure_target(OpenAL::OpenAL               OpenAL openal)
+wfe_ensure_target(SndFile::sndfile             sndfile)
+wfe_ensure_target(glad::glad                   glad)
+wfe_ensure_target(Angelscript::angelscript     Angelscript angelscript)
 
 # ---------- lsp-framework: MSVC patch ----------
 # Applied only when needed so the file is not rewritten (and rebuilt) on every
@@ -418,18 +419,19 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
         nlohmann_json::nlohmann_json
         lsp
 )
-
-target_precompile_headers(${PROJECT_NAME} PRIVATE
-        <string>
-        <vector>
-        <unordered_map>
-        <memory>
-        <entt/entt.hpp>
-        <nlohmann/json.hpp>
-        <glad/glad.h>
-        <glm/glm.hpp>
-        <glm/gtc/quaternion.hpp>
-)
+if (WFE_USE_PCH)
+    target_precompile_headers(${PROJECT_NAME} PRIVATE
+            <string>
+            <vector>
+            <unordered_map>
+            <memory>
+            <entt/entt.hpp>
+            <nlohmann/json.hpp>
+            <glad/glad.h>
+            <glm/glm.hpp>
+            <glm/gtc/quaternion.hpp>
+    )
+endif ()
 
 # ---------- Compiler / platform specific settings ----------
 if(MSVC)

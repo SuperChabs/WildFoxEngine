@@ -1,5 +1,7 @@
 #include "BroadPhase.h"
 
+#include <algorithm>
+
 #include "physics/geometry/Bounds.h"
 
 void BroadPhase::SortBodiesBounds(std::vector<BodyInfo> &bodies, const int num, std::vector<PseudoBody> &sortedArray, const float dt) {

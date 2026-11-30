@@ -2,8 +2,7 @@
 
 #include <glm/glm.hpp>
 
-#include "ECS/World.h"
-#include "ECS/components/Components.h"
+#include "ECS/components/Physics.h"
 #include "physics/core/PhysicsContext.h"
 #include "physics/geometry/ShapeFuncStruckt.h"
 

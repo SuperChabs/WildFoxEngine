@@ -1,12 +1,11 @@
 #pragma once
 
 #include <memory>
-#include <string>
 
 #include "IModule.h"
-#include "Input.h"
-#include "Time.h"
-#include "Window.h"
+#include "platform/Input.h"
+#include "platform/Time.h"
+#include "platform/Window.h"
 
 class CoreModule : public IModule {
     std::unique_ptr<Input> m_input;

@@ -3,9 +3,6 @@
 #include "core/CommandManager.h"
 #include "core/logging/Logger.h"
 
-#include "ECS/components/Components.h"
-#include "physics/collision/narrowphase/support/constraint/Constraint.h"
-#include "physics/collision/narrowphase/support/constraint/ConstraintDistance.h"
 #include "physics/dynamics/BodyTransform.h"
 #include "physics/geometry/ShapeFunctions.h"
 

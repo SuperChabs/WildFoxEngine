@@ -1,5 +1,7 @@
 #include "SolveStage.h"
 
+#include <algorithm>
+
 #include "physics/dynamics/Integrator.h"
 #include "physics/solver/ContactSolver.h"
 

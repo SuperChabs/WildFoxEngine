@@ -57,8 +57,7 @@ void ScriptSystem::FixedUpdate(ECSWorld &ecs, float deltaTime) {
         script.ctx->SetArgFloat(0, deltaTime);
 
         if (script.ctx->Execute() == asEXECUTION_EXCEPTION) {
-            Logger::Log(LogLevel::ERROR,
-                        "Script exception in OnFixedUpdate: " +
+            Logger::Log(LogLevel::ERROR, "Script exception in OnFixedUpdate: " +
                         std::string(script.ctx->GetExceptionString()));
             script.failed = true;
         }

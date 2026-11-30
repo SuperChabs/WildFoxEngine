@@ -14,7 +14,7 @@
 #include "resource/shader/ShaderManager.h"
 #include "resource/texture/TextureManager.h"
 #include "ECS/World.h"
-#include "ECS/systems/Systems.h"
+#include "systems/IconRenderSystem.h"
 
 static constexpr int SHADOW_MAP_SLOT = 6;
 static constexpr int CUBE_SHADOW_MAP_SLOTS = 4;

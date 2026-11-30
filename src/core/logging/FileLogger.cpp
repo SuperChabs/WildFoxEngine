@@ -5,7 +5,7 @@
 #include <sstream>
 #include <filesystem>
 
-#include "core/PlatformTime.h"
+#include "../platform/PlatformTime.h"
 
 namespace fs = std::filesystem;
 

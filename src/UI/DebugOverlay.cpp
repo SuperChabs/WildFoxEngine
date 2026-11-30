@@ -5,6 +5,13 @@
 #include <glm/glm.hpp>
 
 #include "core/logging/Logger.h"
+#include "ECS/components/Audio.h"
+#include "ECS/components/Icon.h"
+#include "ECS/components/Light.h"
+#include "ECS/components/Metadata.h"
+#include "ECS/components/Physics.h"
+#include "ECS/components/Rendering.h"
+#include "ECS/components/Script.h"
 
 namespace fs = std::filesystem;
 using namespace entt::literals;
@@ -186,7 +193,7 @@ void DebugOverlay::RenderHierarchyTab(ECSWorld *ecs) {
     static bool sortAlphabetically = false;
 
     ecs->Each<c_Tag, c_ID>(
-        [&](entt::entity e, c_Tag &tag, c_ID &) {
+        [&](const entt::entity e, c_Tag &, c_ID &) {
             if (ecs->HasComponent<c_Hierarchy>(e))
                 if (ecs->GetComponent<c_Hierarchy>(e).HasParent())
                     return;

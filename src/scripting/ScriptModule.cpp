@@ -1,5 +1,6 @@
 #include "ScriptModule.h"
 
+#include "audio/AudioModule.h"
 #include "core/logging/Logger.h"
 #include "ECS/ECSModule.h"
 #include "scripting/ASBindings.h"
@@ -16,15 +17,17 @@ bool ScriptModule::OnInitialize() {
         Logger::Log(LogLevel::INFO, "Initializing AngelScript...");
 
         try {
-            InitAS(m_moduleManager->GetModule<ECSModule>()->GetECS(),
-                   m_moduleManager->GetModule<CoreModule>()->GetInput(), nullptr);
+            auto *world       = m_moduleManager->GetModule<ECSModule>()->GetECS();
+            auto *input       = m_moduleManager->GetModule<CoreModule>()->GetInput();
+            auto *audioSystem = m_moduleManager->GetModule<AudioModule>()->GetAudioSystem();
+
+            InitAS(world, input, audioSystem);
             Logger::Log(LogLevel::INFO, "AngelScript initialized successfully");
         } catch (const std::exception &e) {
             Logger::Log(LogLevel::ERROR, "Failed to initialize AngelScript: " + std::string(e.what()));
 
             return false;
         }
-
 
         Logger::Log(LogLevel::INFO, "Initialized ScriptModule successfully");
 

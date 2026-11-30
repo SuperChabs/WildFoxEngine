@@ -1,6 +1,8 @@
 #include "IconSerializer.h"
 #include <string>
 
+#include "ECS/components/Icon.h"
+
 json IconSerializer::Serialize(ECSWorld *world, entt::entity entity) {
     if (!world->HasComponent<c_Icon>(entity))
         return json::object();

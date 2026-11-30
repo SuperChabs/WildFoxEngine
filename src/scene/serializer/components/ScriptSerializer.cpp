@@ -1,5 +1,7 @@
 #include "ScriptSerializer.h"
 
+#include "ECS/components/Script.h"
+
 json ScriptSerializer::Serialize(ECSWorld *world, entt::entity entity) {
     if (!world->HasComponent<c_Script>(entity))
         return json::object();

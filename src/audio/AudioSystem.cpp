@@ -5,6 +5,8 @@
 
 #include "core/EventBus.h"
 #include "core/Events.h"
+#include "core/logging/Logger.h"
+#include "ECS/components/Audio.h"
 
 bool AudioSystem::Init(ECSWorld *world) {
     m_device = alcOpenDevice(nullptr);
@@ -137,13 +139,13 @@ void AudioSystem::SyncSources(ECSWorld *ecs) {
                 alSourcei(audio._alSource, AL_BUFFER, static_cast<ALint>(expectedBuffer));
         }
 
-        alSourcef(audio._alSource, AL_GAIN, audio.volume);
-        alSourcef(audio._alSource, AL_PITCH, audio.pitch);
-        alSourcei(audio._alSource, AL_LOOPING, audio.loop ? AL_TRUE : AL_FALSE);
+        alSourcef(audio._alSource,  AL_GAIN, audio.volume);
+        alSourcef(audio._alSource,  AL_PITCH, audio.pitch);
+        alSourcei(audio._alSource,  AL_LOOPING, audio.loop ? AL_TRUE : AL_FALSE);
         alSource3f(audio._alSource, AL_VELOCITY, 0.0f, 0.0f, 0.0f);
-        alSourcef(audio._alSource, AL_REFERENCE_DISTANCE, audio.minDistance);
-        alSourcef(audio._alSource, AL_MAX_DISTANCE, audio.maxDistance);
-        alSourcef(audio._alSource, AL_ROLLOFF_FACTOR, audio.rolloff);
+        alSourcef(audio._alSource,  AL_REFERENCE_DISTANCE, audio.minDistance);
+        alSourcef(audio._alSource,  AL_MAX_DISTANCE, audio.maxDistance);
+        alSourcef(audio._alSource,  AL_ROLLOFF_FACTOR, audio.rolloff);
 
         if (audio.spatical && ecs->HasComponent<c_Transform>(entity)) {
             const glm::vec3 position = ecs->GetGlobalTransform(entity)[3];

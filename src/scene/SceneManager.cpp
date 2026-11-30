@@ -5,6 +5,7 @@
 #include "core/CommandManager.h"
 #include "core/EventBus.h"
 #include "core/Events.h"
+#include "ECS/components/Script.h"
 
 SceneManager::SceneManager(ECSWorld *ecs) : m_ecs(ecs) {
     RegisterSceneCommands();
@@ -25,7 +26,7 @@ void SceneManager::StartPlayMode() {
         return;
     }
 
-    m_ecs->Each<c_Script>([&](entt::entity e, c_Script &script) {
+    m_ecs->Each<c_Script>([&](entt::entity, c_Script &script) {
         script.active = true;
         script.loaded = false;
         script.failed = false;

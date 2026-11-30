@@ -4,6 +4,7 @@
 
 #include <glm/glm.hpp>
 #include <glad/glad.h>
+#define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 
 #include "core/IModule.h"
@@ -11,7 +12,6 @@
 #include "rendering/Renderer.h"
 #include "scene/Skybox.h"
 #include "ECS/World.h"
-#include "ECS/systems/Systems.h"
 #include "resource/ResourceModule.h"
 
 /// @file RenderingModule.cppm
@@ -30,7 +30,6 @@
  * - Setup rendering systems
  */
 class RenderingModule : public IModule {
-private:
     std::unique_ptr<Renderer> renderer;
     std::unique_ptr<Skybox> skybox;
 

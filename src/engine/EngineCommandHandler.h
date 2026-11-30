@@ -1,15 +1,9 @@
 #pragma once
 
-#include <angelscript.h>
-#include <scriptbuilder.h>
-#include <memory>
-#include <vector>
-
 #include "ECS/ECSModule.h"
 #include "resource/ResourceModule.h"
 #include "UI/UIModule.h"
 #include "scene/SceneModule.h"
-#include "ECS/components/Components.h"
 #include "core/ModuleManager.h"
 
 class EditorCommandHandler {

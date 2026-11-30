@@ -8,9 +8,6 @@
 
 #include <glm/glm.hpp>
 #include <entt/entt.hpp>
-#include <glad/glad.h>
-
-#include "physics/collision/narrowphase/support/constraint/Constraint.h"
 
 using CommandArg =
 std::variant<
@@ -19,13 +16,7 @@ std::variant<
     float,
     std::string,
     glm::vec3,
-    glm::mat4,
-    std::vector<glm::mat4>,
-    std::vector<int>,
-    entt::entity,
-    GLuint,
-    std::unordered_map<entt::entity, int>,
-    std::vector<Constraint*>
+    entt::entity
 >;
 
 using CommandArgs = std::vector<CommandArg>;

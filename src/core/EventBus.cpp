@@ -1,5 +1,7 @@
 #include "EventBus.h"
 #include <functional>
+#include <ranges>
+
 #include "logging/Logger.h"
 
 void EventBus::RegisterEvent(const EventID &name) {

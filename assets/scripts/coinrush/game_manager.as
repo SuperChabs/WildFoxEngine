@@ -2,6 +2,7 @@
 
 // Coin Rush game manager: counts collected coins (coin_1 .. coin_N) and announces the win.
 // There are no script arrays yet, so coins are looked up by name.
+// The background music is this entity's AudioSource; it is swapped for a fanfare on win.
 
 int coinCount = 6;
 
@@ -37,6 +38,8 @@ void OnUpdate(float dt)
     if (collected == coinCount)
     {
         won = true;
+        StopSound(self);
+        PlayOneShot("assets/sounds/monste-scream.wav");
         Log("YOU WIN! Time: " + elapsed + " s");
     }
 }

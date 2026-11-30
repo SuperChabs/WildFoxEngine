@@ -2,6 +2,7 @@
 
 // Coin Rush coin: bobs in place and gets collected when the player touches it.
 // A collected coin is moved below the arena (y = -1000); game_manager counts those.
+// Its sparkle loop is stopped on pickup, and each next pickup chimes a bit higher.
 // `self` and _SetEntity come from base.as, don't redeclare them here.
 
 class Coin
@@ -56,6 +57,21 @@ class Coin
 
         collected = true;
         t.position = vec3(basePos.x, -1000.0f, basePos.z);
+
+        StopSound(entity);
+        PlayOneShot("assets/sounds/gore-explode.wav", 0.8f, 1.0f + 0.06f * CountCollected());
+    }
+
+    int CountCollected()
+    {
+        int count = 0;
+        for (int i = 1; i <= 6; i++)
+        {
+            Transform@ c = GetTransform(GetEntityByName("coin_" + i));
+            if (c !is null && c.position.y < -500.0f)
+                count++;
+        }
+        return count;
     }
 }
 

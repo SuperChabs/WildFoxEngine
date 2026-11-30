@@ -1,8 +1,8 @@
 #include "GeometryPass.h"
 #include <string>
 #include "core/CommandManager.h"
-#include "ECS/systems/LightSystem.h"
-#include "ECS/systems/RenderSystem.h"
+#include "../systems/LightSystem.h"
+#include "../systems/RenderSystem.h"
 
 static constexpr int SHADOW_MAP_SLOT = 6;
 static constexpr int CUBE_SHADOW_MAP_SLOTS = 4;

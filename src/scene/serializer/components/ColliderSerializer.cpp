@@ -1,5 +1,7 @@
 #include "ColliderSerializer.h"
 
+#include "ECS/components/Physics.h"
+
 glm::vec3 Vec3FromJson(const json &value) {
     if (!value.is_array() || value.size() < 3)
         return glm::vec3(0.0f);

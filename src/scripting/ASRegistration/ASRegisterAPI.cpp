@@ -19,6 +19,6 @@ void ASRegisterAPI::RegisterAll(ECSWorld *ecs, Input *input, AudioSystem *audioS
     RegisterECS(engine, ecs);
     RegisterInput(engine, input);
     RegisterMath(engine);
-    RegisterAudio(engine, audioSystem);
+    RegisterAudio(engine, audioSystem, ecs);
     RegisterLogging(engine);
 }

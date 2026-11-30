@@ -1,7 +1,12 @@
 #include "World.h"
 
+#include "components/Camera.h"
+#include "components/Icon.h"
+#include "components/Metadata.h"
+#include "components/Rendering.h"
+#include "components/Transform.h"
 #include "core/logging/Logger.h"
-#include "ECS/components/Components.h"
+
 
 ECSWorld::ECSWorld() {
     Logger::Log(LogLevel::INFO, "ECS World initialized");

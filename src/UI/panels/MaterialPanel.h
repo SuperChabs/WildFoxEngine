@@ -3,7 +3,6 @@
 #include <string>
 
 #include "ECS/World.h"
-#include "ECS/components/Components.h"
 #include "resource/material/MaterialManager.h"
 #include "core/CommandManager.h"
 

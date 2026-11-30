@@ -1,5 +1,8 @@
 #include "LightPanel.h"
+
 #include <glm/glm.hpp>
+#include <imgui.h>
+
 #include "scene/Light.h"
 
 void LightPanel::Render(ECSWorld *ecs, entt::entity entity) {

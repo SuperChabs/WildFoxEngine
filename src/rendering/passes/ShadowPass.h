@@ -8,7 +8,7 @@
 #include "rendering/passes/RenderPass.h"
 #include "resource/shader/ShaderManager.h"
 #include "ECS/World.h"
-#include "ECS/components/Components.h"
+#include "ECS/components/Light.h"
 
 constexpr int MAX_POINT_LIGHTS = 4;
 constexpr int MAX_DIR_SPOT_LIGHTS = 6;

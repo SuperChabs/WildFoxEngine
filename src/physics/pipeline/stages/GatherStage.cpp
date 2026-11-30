@@ -1,5 +1,6 @@
 #include "GatherStage.h"
 
+#include "ECS/components/Joint.h"
 #include "physics/collision/narrowphase/support/constraint/ConstraintFactory.h"
 
 void GatherStage::Execute(StepContext &ctx) {

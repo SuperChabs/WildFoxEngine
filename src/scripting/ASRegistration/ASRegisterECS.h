@@ -5,12 +5,10 @@
 
 #include <string>
 
-#define AS_CHECK(r, msg) if ((r) < 0) { Logger::Log(LogLevel::ERROR, std::string("AS Register failed: ") + msg + " code: " + std::to_string(r)); return; }
-
 #include "core/logging/Logger.h"
 #include "ECS/World.h"
-#include "ECS/components/Components.h"
-#include "EntityDefinition.h"
+#include "ASMakro.h"
+#include "ECS/components/Metadata.h"
 
 inline c_Transform *GetTransform(ECSWorld *ecs, entt::entity e) {
     if (!ecs->HasComponent<c_Transform>(e))

@@ -1,5 +1,9 @@
 #include "IconPanel.h"
 
+#include <imgui.h>
+
+#include "ECS/components/Icon.h"
+
 void IconPanel::Render(ECSWorld *ecs, entt::entity entity) {
     if (!ecs->HasComponent<c_Icon>(entity)) return;
     if (!ImGui::CollapsingHeader("Icon Settings")) return;

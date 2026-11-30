@@ -5,7 +5,7 @@
 #include <sstream>
 #include <print>
 
-#include "core/PlatformTime.h"
+#include "../platform/PlatformTime.h"
 
 void ConsoleLogger::write(const LogData &data) {
     const char *lvl = levelToString(data.lvl);

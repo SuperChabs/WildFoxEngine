@@ -1,6 +1,6 @@
 #pragma once
 
-#include <string>
+#define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 
 /// @file Window.h
@@ -38,7 +38,7 @@ public:
 
     static void PollEvents();
 
-    GLFWwindow *GetGLFWWindow() const;
+    [[nodiscard]] GLFWwindow *GetGLFWWindow() const;
     [[nodiscard]] int GetWidth() const;
     [[nodiscard]] int GetHeight() const;
     [[nodiscard]] float GetAspectRatio() const;

@@ -1,12 +1,8 @@
 #pragma once
 
 #include <nlohmann/json.hpp>
-#include <glm/glm.hpp>
-
-#include <variant>
 
 #include "ECS/World.h"
-#include "ECS/components/Components.h"
 #include "../IComponentSerializer.h"
 
 using json = nlohmann::json;

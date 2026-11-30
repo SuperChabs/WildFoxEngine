@@ -1,6 +1,10 @@
 #include "TransformPanel.h"
+
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
+#include <imgui.h>
+
+#include "ECS/components/Transform.h"
 
 void TransformPanel::Render(ECSWorld *ecs, entt::entity entity) {
     if (!ecs->HasComponent<c_Transform>(entity)) return;

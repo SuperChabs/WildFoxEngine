@@ -1,5 +1,7 @@
 #include <scene/serializer/components/CameraSerializer.h>
 
+#include "ECS/components/Camera.h"
+
 json CameraSerializer::Serialize(ECSWorld *world, entt::entity entity) {
     if (!world->HasComponent<c_Camera>(entity))
         return json::object();

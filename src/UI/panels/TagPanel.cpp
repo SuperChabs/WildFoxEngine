@@ -1,5 +1,13 @@
 #include "TagPanel.h"
+
+#include <cstring>
 #include <string>
+
+#include <imgui.h>
+
+#include "ECS/components/Metadata.h"
+#include "ECS/components/Rendering.h"
+
 
 void TagPanel::Render(ECSWorld *ecs, entt::entity entity) {
     if (!ecs->HasComponent<c_Tag>(entity)) return;
@@ -7,7 +15,7 @@ void TagPanel::Render(ECSWorld *ecs, entt::entity entity) {
     auto &tag = ecs->GetComponent<c_Tag>(entity);
 
     char buffer[256];
-    strncpy(buffer, tag.name.c_str(), sizeof(buffer));
+    std::strncpy(buffer, tag.name.c_str(), sizeof(buffer));
     buffer[255] = '\0';
 
     ImGui::Text("Name:");

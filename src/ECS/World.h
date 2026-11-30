@@ -6,8 +6,6 @@
 #include <glm/glm.hpp>
 
 #include "components/Hierarchy.h"
-#include "core/logging/Logger.h"
-
 
 class ECSWorld {
     entt::registry registry;

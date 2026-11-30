@@ -1,7 +1,10 @@
 #include "MaterialSerializer.h"
+
 #include <string>
 #include <glm/glm.hpp>
+
 #include "core/logging/Logger.h"
+#include "ECS/components/Rendering.h"
 
 bool MaterialSerializer::CanSerialize(ECSWorld *world, entt::entity entity) const {
     return world->HasComponent<c_Material>(entity);

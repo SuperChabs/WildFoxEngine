@@ -4,6 +4,9 @@
 #include <glm/glm.hpp>
 #include "core/logging/Logger.h"
 #include "core/CommandManager.h"
+#include "ECS/components/Audio.h"
+#include "ECS/components/Icon.h"
+#include "ECS/components/Rendering.h"
 #include "scene/Light.h"
 
 EditorCommandHandler::EditorCommandHandler(ModuleManager *mm)

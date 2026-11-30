@@ -8,6 +8,8 @@
 
 #include "AudioModule.h"
 
+#include "core/logging/Logger.h"
+
 AudioModule::AudioModule(ECSWorld *world) : m_world(*world) {
 }
 

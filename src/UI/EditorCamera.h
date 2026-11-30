@@ -1,6 +1,7 @@
 #pragma once
+#include "ECS/components/Camera.h"
+#include "ECS/components/Transform.h"
 
-#include "ECS/components/Components.h"
 
 struct EditorCamera {
     c_Transform transform;

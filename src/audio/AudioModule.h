@@ -9,7 +9,7 @@
 #pragma once
 #include "core/IModule.h"
 #include "ECS/World.h"
-#include "ECS/systems/AudioSystem.h"
+#include "AudioSystem.h"
 
 /**
  * @brief audio module lmao

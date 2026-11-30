@@ -1,5 +1,7 @@
 #include "GameViewportWindow.h"
 
+#include "core/logging/Logger.h"
+
 void GameViewportWindow::Render(Framebuffer *framebuffer) {
     if (!isOpen) return;
 

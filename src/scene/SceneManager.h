@@ -6,7 +6,6 @@
 
 #include "core/EventBus.h"
 #include "ECS/World.h"
-#include "ECS/components/Components.h"
 
 class SceneManager {
     ECSWorld *m_ecs;

@@ -1,5 +1,7 @@
 #include "VisibilitySerializer.h"
 
+#include "ECS/components/Rendering.h"
+
 json VisibilitySerializer::Serialize(ECSWorld *world, entt::entity entity) {
     if (!world->HasComponent<c_Visibility>(entity))
         return json::object();

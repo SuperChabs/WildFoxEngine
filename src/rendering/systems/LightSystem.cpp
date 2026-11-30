@@ -1,13 +1,13 @@
 #include "LightSystem.h"
+
 #include <entt/entt.hpp>
 #include <glm/glm.hpp>
 
-#include "ECS/components/Components.h"
+#include "ECS/components/Light.h"
 
 void LightSystem::Update(ECSWorld &world, ShaderManager &shaderManager, const std::string &shaderName,
                          const std::unordered_map<entt::entity, int> *shadowMapIndices,
-                         const std::unordered_map<entt::entity, int> *
-                         pointShadowIndices) {
+                         const std::unordered_map<entt::entity, int> *pointShadowIndices) {
     shaderManager.Bind(shaderName);
 
     int lightIndex = 0;

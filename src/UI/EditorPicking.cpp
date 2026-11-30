@@ -2,7 +2,11 @@
 
 #include <limits>
 
-#include "ECS/components/Components.h"
+#include "ECS/components/Icon.h"
+#include "ECS/components/Metadata.h"
+#include "ECS/components/Rendering.h"
+#include "ECS/components/Transform.h"
+#include "ECS/components/Physics.h"
 #include "physics/queries/RayCast.h"
 #include "scene/Mesh.h"
 

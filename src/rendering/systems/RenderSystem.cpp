@@ -1,8 +1,9 @@
 #include "RenderSystem.h"
+
 #include <entt/entt.hpp>
 #include <glm/glm.hpp>
 
-#include "ECS/components/Components.h"
+#include "ECS/components/Rendering.h"
 
 void RenderSystem::Update(ECSWorld &world, ShaderManager &shaderManager, const std::string &name) {
     shaderManager.Bind(name);

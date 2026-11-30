@@ -5,7 +5,12 @@
 #include <functional>
 #include <unordered_set>
 
+#include <imgui.h>
+
 #include "core/logging/Logger.h"
+#include "ECS/components/Physics.h"
+#include "ECS/components/Rendering.h"
+#include "ECS/components/Transform.h"
 
 namespace {
     bool CollectMeshVertices(ECSWorld *ecs, const entt::entity root, std::vector<glm::vec3> &points) {
@@ -45,7 +50,6 @@ void ColliderPanel::Render(ECSWorld *ecs, entt::entity entity) {
     if (!ecs->HasComponent<c_Collider>(entity)) return;
     if (!ImGui::CollapsingHeader("Collider", ImGuiTreeNodeFlags_DefaultOpen)) return;
 
-    auto &t = ecs->GetComponent<c_Transform>(entity);
     auto &c = ecs->GetComponent<c_Collider>(entity);
 
     ImGui::Text("Hitbox");

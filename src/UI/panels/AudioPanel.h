@@ -1,9 +1,7 @@
 #pragma once
 
-#include <imgui.h>
 
 #include "ECS/World.h"
-#include "ECS/components/Components.h"
 
 class AudioPanel {
     std::string m_pathBuffer;

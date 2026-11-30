@@ -1,8 +1,8 @@
 #pragma once
 
 #include "ECS/World.h"
-#include "ECS/systems/AudioSystem.h"
-#include "core/Input.h"
+#include "../audio/AudioSystem.h"
+#include "../core/platform/Input.h"
 #include "scripting/ASState.h"
 #include "scripting/ASRegistration/ASRegisterAPI.h"
 

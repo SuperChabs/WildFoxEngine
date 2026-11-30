@@ -4,6 +4,8 @@
 
 #include <entt/entt.hpp>
 
+#include "ECS/components/Transform.h"
+
 namespace {
     struct Palette {
         glm::vec3 fill, edge, vertex;

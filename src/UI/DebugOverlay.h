@@ -6,7 +6,6 @@
 #include <memory>
 
 #include "ECS/World.h"
-#include "ECS/components/Components.h"
 #include "resource/material/MaterialManager.h"
 #include "core/CommandManager.h"
 #include "scene/serializer/SceneSerializer.h"

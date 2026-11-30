@@ -198,3 +198,7 @@ long time no see. im in 11th Grade now and it seems not so difficult as i expect
 ### v0.10
 ##### 29.11.2026
 - add audio, hell yeah
+
+### v0.10.1
+##### 30.11.2026
+- some code clean up

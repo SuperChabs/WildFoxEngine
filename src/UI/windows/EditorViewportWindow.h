@@ -2,13 +2,10 @@
 
 #include <imgui.h>
 #include <ImGuizmo.h>
-#include <entt/entt.hpp>
 #include <glm/glm.hpp>
 
-#include "core/logging/Logger.h"
 #include "rendering/core/Framebuffer.h"
 #include "ECS/World.h"
-#include "ECS/components/Components.h"
 #include "IViewportWindow.h"
 #include "UI/UICameraController.h"
 

@@ -1,5 +1,7 @@
 #include "JointSerializer.h"
 
+#include "ECS/components/Joint.h"
+
 json JointSerializer::Serialize(ECSWorld *world, const entt::entity entity) {
     if (!world->HasComponent<c_Joint>(entity))
         return json::object();

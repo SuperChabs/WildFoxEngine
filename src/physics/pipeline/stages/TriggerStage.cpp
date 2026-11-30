@@ -1,6 +1,7 @@
 #include "TriggerStage.h"
 
 #include "core/CommandManager.h"
+#include "core/logging/Logger.h"
 
 void TriggerStage::Execute(StepContext &ctx) {
     for (auto &p: ctx.triggers)

@@ -2,7 +2,10 @@
 
 #include <string>
 
+#include <imgui.h>
+
 #include "FileSelector.h"
+#include "ECS/components/Audio.h"
 
 void AudioPanel::Render(ECSWorld *ecs, entt::entity entity) {
     const bool hasSource = ecs->HasComponent<c_AudioSource>(entity);

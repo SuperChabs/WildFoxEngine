@@ -1,5 +1,9 @@
 #include "RigidBodyPanel.h"
+
 #include <glm/glm.hpp>
+#include <imgui.h>
+
+#include "ECS/components/Transform.h"
 
 void RigidBodyPanel::Render(ECSWorld *ecs, entt::entity entity) {
     if (!ecs->HasComponent<c_RigidBody>(entity)) return;

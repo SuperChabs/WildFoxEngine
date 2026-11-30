@@ -7,7 +7,7 @@
  */
 
 #pragma once
-#include "core/Input.h"
+#include "../core/platform/Input.h"
 #include "UI/EditorCamera.h"
 
 enum class CameraOperation {

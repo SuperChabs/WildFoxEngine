@@ -3,7 +3,9 @@
 #include "rendering/passes/SkyboxPass.h"
 #include "rendering/passes/UIPass.h"
 #include "core/logging/Logger.h"
+#include "rendering/passes/GeometryPass.h"
 #include "rendering/passes/PostPass.h"
+#include "rendering/passes/ShadowPass.h"
 
 ForwardPipeline::ForwardPipeline(GLContext *ctx, ShaderManager *sm, ECSWorld *w, GLuint skyVAO, GLuint cubeMap)
     : RenderPipeline("ForwardPipeline", ctx, sm), m_world(w), m_skyboxVAO(skyVAO), m_cubeMapTexture(cubeMap) {

@@ -11,7 +11,8 @@
 
 #include "core/EventBus.h"
 #include "ECS/World.h"
-#include "ECS/components/Components.h"
+#include "ECS/components/Camera.h"
+#include "ECS/components/Transform.h"
 
 
 ALuint LoadSoundFromDisk(const std::string &path);

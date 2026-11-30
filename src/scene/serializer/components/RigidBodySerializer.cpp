@@ -1,5 +1,7 @@
 #include "RigidBodySerializer.h"
 
+#include "ECS/components/Physics.h"
+
 json RigidBodySerializer::Serialize(ECSWorld *world, entt::entity entity) {
     if (!world->HasComponent<c_RigidBody>(entity))
         return json::object();

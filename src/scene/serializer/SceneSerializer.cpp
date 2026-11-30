@@ -1,8 +1,10 @@
 #include "SceneSerializer.h"
 
-#include <glm/glm.hpp>
-
 #include "core/logging/Logger.h"
+#include "ECS/components/Camera.h"
+#include "ECS/components/Metadata.h"
+#include "ECS/components/Rendering.h"
+#include "ECS/components/Transform.h"
 #include "scene/serializer/SceneMetadataSerializer.h"
 #include "scene/serializer/components/HierarchyDeserializer.h"
 

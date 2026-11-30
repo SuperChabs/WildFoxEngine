@@ -1,5 +1,7 @@
 #include "LightSerializer.h"
 
+#include "ECS/components/Light.h"
+
 json LightSerializer::Serialize(ECSWorld *world, entt::entity entity) {
     if (!world->HasComponent<c_Light>(entity))
         return json::object();

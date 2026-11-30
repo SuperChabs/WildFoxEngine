@@ -4,10 +4,11 @@
 #include <ImGuizmo.h>
 #include <glm/glm.hpp>
 
-#include "core/Input.h"
+#include "../core/platform/Input.h"
 #include "core/CommandManager.h"
 #include "core/logging/Logger.h"
 #include "EngineCommandHandler.h"
+#include "ECS/components/Metadata.h"
 #include "prefabs/PrefabsCommands.h"
 
 void Engine::FramebufferSizeCallback(GLFWwindow *window, const int width, const int height) {

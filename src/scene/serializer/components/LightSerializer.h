@@ -1,12 +1,9 @@
 #pragma once
 
-#include <entt/entt.hpp>
 #include <nlohmann/json.hpp>
 
 #include "ECS/World.h"
-#include "ECS/components/Components.h"
 #include "../IComponentSerializer.h"
-#include "scene/Light.h"
 
 using json = nlohmann::json;
 

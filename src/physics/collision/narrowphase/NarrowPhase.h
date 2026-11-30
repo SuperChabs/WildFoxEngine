@@ -1,14 +1,10 @@
 #pragma once
 
 #include "physics/core/PhysicsContext.h"
-#include "ECS/components/Components.h"
 
 namespace NarrowPhase {
-
     bool Intersect(BodyInfo &bodyA, BodyInfo &bodyB, ContactInfo &contact, float dt);
-
     bool Intersect(BodyInfo &bodyA, BodyInfo &bodyB, ContactInfo &contact);
-
     bool ConservativeAdvance(BodyInfo &bodyA, BodyInfo &bodyB, ContactInfo &contact, float dt);
 
     bool RaySphere(const glm::vec3 &rayStart, const glm::vec3 &rayDir, const glm::vec3 &sphereCenter,

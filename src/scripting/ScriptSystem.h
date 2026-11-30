@@ -1,10 +1,9 @@
 #pragma once
 
 #include <angelscript.h>
-#include <entt/entt.hpp>
 
 #include "ECS/World.h"
-#include "ECS/components/Components.h"
+#include "ECS/components/Script.h"
 
 
 class ScriptSystem {

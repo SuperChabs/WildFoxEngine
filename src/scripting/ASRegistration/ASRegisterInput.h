@@ -4,10 +4,9 @@
 
 #include <string>
 
-#define AS_CHECK(r, msg) if ((r) < 0) { Logger::Log(LogLevel::ERROR, std::string("AS Register failed: ") + msg + " code: " + std::to_string(r)); return; }
-
-#include "core/Input.h"
+#include "../../core/platform/Input.h"
 #include "core/logging/Logger.h"
+#include "ASMakro.h"
 
 inline bool IsKeyDown(Input *input, Key key) {
     return input->IsKeyDown(key);

@@ -2,7 +2,9 @@
 
 #include <glm/glm.hpp>
 
-#include "ECS/components/Components.h"
+#include "ECS/components/Physics.h"
+#include "ECS/components/Transform.h"
+
 
 struct BodyInfo {
     c_RigidBody *rigidBody;

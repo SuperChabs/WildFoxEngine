@@ -1,6 +1,10 @@
 #include "CameraPanel.h"
 
-void CameraPanel::Render(ECSWorld *ecs, entt::entity entity) {
+#include <imgui.h>
+
+#include "ECS/components/Camera.h"
+
+void CameraPanel::Render(ECSWorld *ecs, const entt::entity entity) {
     if (!ecs->HasComponent<c_Camera>(entity)) return;
     if (!ImGui::CollapsingHeader("Camera", ImGuiTreeNodeFlags_DefaultOpen)) return;
 

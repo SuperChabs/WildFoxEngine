@@ -1,5 +1,7 @@
 #include "AudioSourceSerializer.h"
 
+#include "ECS/components/Audio.h"
+
 json AudioSourceSerializer::Serialize(ECSWorld *world, entt::entity entity) {
     if (!world->HasComponent<c_AudioSource>(entity))
         return json::object();

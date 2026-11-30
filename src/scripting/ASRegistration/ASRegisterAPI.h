@@ -5,10 +5,11 @@
 #include <scriptstdstring.h>
 
 #include "ECS/World.h"
-#include "core/Input.h"
+#include "../../core/platform/Input.h"
 
 
-#include "ECS/systems/AudioSystem.h"
+#include "../../audio/AudioSystem.h"
+#include "ASMakro.h"
 
 class ASRegisterAPI {
 public:

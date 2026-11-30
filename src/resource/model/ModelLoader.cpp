@@ -2,9 +2,12 @@
 
 #include <glad/glad.h>
 #include <assimp/postprocess.h>
+#include <stb_image.h>
 
 #include "core/logging/Logger.h"
-#include "ECS/components/Components.h"
+#include "ECS/components/Metadata.h"
+#include "ECS/components/Rendering.h"
+#include "ECS/components/Transform.h"
 
 namespace ModelLoader {
 

@@ -3,7 +3,7 @@
 #include <string>
 
 #include "ECS/World.h"
-#include "ECS/components/Components.h"
+#include "ECS/components/Script.h"
 
 class ScriptPanel {
     std::string scriptPathBuffer;

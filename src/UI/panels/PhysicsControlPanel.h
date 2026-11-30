@@ -1,9 +1,8 @@
 #pragma once
 
-#include <imgui.h>
-
 #include "physics/PhysicsModule.h"
-#include "ECS/systems/PhysicsDebugRenderSystem.h"
+#include "../../rendering/systems/PhysicsDebugRenderSystem.h"
+#include "ECS/components/Joint.h"
 
 class PhysicsControlPanel {
     bool m_showOpenJointDialog = false;

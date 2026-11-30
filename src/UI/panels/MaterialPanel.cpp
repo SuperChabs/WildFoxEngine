@@ -2,6 +2,7 @@
 
 #include "FileSelector.h"
 #include "core/logging/Logger.h"
+#include "ECS/components/Rendering.h"
 
 void MaterialPanel::Render(ECSWorld *ecs, entt::entity entity, MaterialManager *materialManager) {
     if (!ImGui::CollapsingHeader("Material")) return;

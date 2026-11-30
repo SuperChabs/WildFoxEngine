@@ -3,10 +3,9 @@
 #include <memory>
 #include <vector>
 #include <glm/glm.hpp>
-#include <glm/common.hpp>
 
 #include "ECS/World.h"
-#include "ECS/components/Components.h"
+#include "ECS/components/Physics.h"
 #include "rendering/core/VertexArray.h"
 #include "rendering/core/VertexBuffer.h"
 #include "resource/shader/ShaderManager.h"

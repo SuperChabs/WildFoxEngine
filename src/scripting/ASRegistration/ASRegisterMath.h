@@ -9,21 +9,7 @@
 #include <string>
 
 #include "core/logging/Logger.h"
-
-#define AS_CHECK(r, msg)                                                         \
-    do {                                                                         \
-        if ((r) < 0) {                                                           \
-            Logger::Log(LogLevel::ERROR, std::string("AS Register failed: ")     \
-                        + (msg) + " code: " + std::to_string(r));                \
-            return false;                                                        \
-        }                                                                        \
-    } while (0)
-
-#define AS_REG(e, decl, fn)                                                                 \
-    do {                                                                                    \
-        int _r = (e)->RegisterGlobalFunction(decl.c_str(), asFUNCTION(fn), asCALL_CDECL);   \
-        AS_CHECK(_r, decl);                                                                 \
-    } while (0)
+#include "ASMakro.h"
 
 namespace MathFuncs {
     // generic arithmetic
@@ -75,16 +61,16 @@ bool RegisterNumeric(asIScriptEngine* e, const std::string& t) {
     int r;
     r = e->RegisterGlobalFunction((t + " abs(" + t + " x)").c_str(),
             asFUNCTION(MathFuncs::Abs<T>), asCALL_CDECL);
-    AS_CHECK(r, "abs " + t);
+    AS_CHECK_MATH(r, "abs " + t);
     r = e->RegisterGlobalFunction((t + " min(" + t + " a, " + t + " b)").c_str(),
             asFUNCTION(MathFuncs::Min<T>), asCALL_CDECL);
-    AS_CHECK(r, "min " + t);
+    AS_CHECK_MATH(r, "min " + t);
     r = e->RegisterGlobalFunction((t + " max(" + t + " a, " + t + " b)").c_str(),
             asFUNCTION(MathFuncs::Max<T>), asCALL_CDECL);
-    AS_CHECK(r, "max " + t);
+    AS_CHECK_MATH(r, "max " + t);
     r = e->RegisterGlobalFunction((t + " clamp(" + t + " v, " + t + " lo, " + t + " hi)").c_str(),
             asFUNCTION(MathFuncs::Clamp<T>), asCALL_CDECL);
-    AS_CHECK(r, "clamp " + t);
+    AS_CHECK_MATH(r, "clamp " + t);
     return true;
 }
 
@@ -109,8 +95,8 @@ bool RegVecFuncs(asIScriptEngine *engine, const std::string& t) {
 
 inline bool RegisterFloatFunc(asIScriptEngine* e, const char* decl, const asSFuncPtr& f)
 {
-    int r = e->RegisterGlobalFunction(decl, f, asCALL_CDECL);
-    AS_CHECK(r, decl);
+    const int r = e->RegisterGlobalFunction(decl, f, asCALL_CDECL);
+    AS_CHECK_MATH(r, decl);
     return true;
 }
 

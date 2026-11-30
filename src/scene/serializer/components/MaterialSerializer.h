@@ -1,10 +1,8 @@
 #pragma once
 
 #include <nlohmann/json.hpp>
-#include <entt/entt.hpp>
 
 #include "ECS/World.h"
-#include "ECS/components/Components.h"
 #include "resource/material/MaterialManager.h"
 #include "../IComponentSerializer.h"
 
