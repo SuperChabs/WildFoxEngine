@@ -19,9 +19,7 @@ public:
 
     PhysicsDebugRenderSystem();
 
-    void Update(ECSWorld &ecs, ShaderManager &shaderManager,
-                const std::string &shaderName, const glm::mat4 &view,
-                const glm::mat4 &projection) const;
+    void Update(ECSWorld &ecs, ShaderManager &shaderManager, const std::string &shaderName) const;
 
     struct DebugMesh {
         std::vector<glm::vec3> tris, lines, points;

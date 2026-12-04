@@ -50,34 +50,19 @@ void UIModule::Update(float deltaTime) {
         sceneFB->Bind();
 
         renderer->BeginFrame();
-        renderer->Render(
-            m_editorCamera->camera,
-            m_editorCamera->transform,
-            m_editorCamera->orientation,
-            static_cast<int>(sceneViewportSize.x),
-            static_cast<int>(sceneViewportSize.y)
-        );
+        const GpuCamera editorCamera = {
+            .view       = m_editorCamera->orientation.GetViewMatrix(m_editorCamera->transform.position),
+            .projection = m_editorCamera->camera.GetProjectionMatrix(sceneViewportSize.x / sceneViewportSize.y),
+            .cameraPos  = m_editorCamera->transform.position,
+            .nearZ      = m_editorCamera->camera.nearPlane
+        };
+
+        renderer->Render(editorCamera, static_cast<int>(sceneViewportSize.x), static_cast<int>(sceneViewportSize.y));
         renderer->EndFrame();
 
-        const glm::mat4 view = m_editorCamera->orientation.GetViewMatrix(m_editorCamera->transform.position);
-        const glm::mat4 projection = m_editorCamera->camera.GetProjectionMatrix(
-            sceneViewportSize.x / sceneViewportSize.y
-        );
+        m_physicsDebugSystem->Update(*ecs, *shaderManager, "aabbDebug");
 
-        m_physicsDebugSystem->Update(
-            *ecs,
-            *shaderManager,
-            "aabbDebug",
-            view,
-            projection
-        );
-
-        renderer->GetIcon()->Update(
-            *ecs,
-            *shaderManager,
-            "icon",
-            m_editorCamera->orientation.GetViewMatrix(m_editorCamera->transform.position)
-        );
+        renderer->GetIcon()->Update(*ecs, *shaderManager, "icon", editorCamera.view);
 
         sceneFB->Unbind();
     }

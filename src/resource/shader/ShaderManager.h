@@ -14,7 +14,7 @@ struct ShaderObj {
     GLuint ID;
     std::string name;
 
-    bool IsValid() const { return ID != 0; }
+    [[nodiscard]] bool IsValid() const { return ID != 0; }
 
     bool operator ==(const ShaderObj &other) const {
         return this->name == other.name && this->ID == other.ID;
@@ -43,6 +43,7 @@ public:
     void UnLoad(const std::string &name);
 
     void Bind(const std::string &name);
+    void BindUniformBlockToBindingPoint(const std::string &name, const std::string &uniformBlockName, GLuint bindingPoint) const;
     void Unbind();
 
     void ClearAll();
@@ -54,6 +55,9 @@ public:
     void SetVec3(const std::string &shaderName,  const std::string &variableName, const glm::vec3 &v) const;
     void SetVec4(const std::string &shaderName,  const std::string &variableName, const glm::vec4 &v) const;
     void SetMat4(const std::string &shaderName,  const std::string &variableName, const glm::mat4 &m) const;
+
+    GLuint GetUniformBlockIndex(const std::string &name, const std::string &uniformBlockName) const;
+    size_t GetUniformBLockSize(const std::string &name, const std::string &uniformBlockName)  const;
 
     ShaderObj *GetShader(const std::string &name) const;
 

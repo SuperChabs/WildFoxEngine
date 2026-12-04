@@ -4,33 +4,37 @@
 #include <memory>
 #include <vector>
 
-#include "ECS/components/Camera.h"
-#include "ECS/components/Transform.h"
-#include "rendering/passes/RenderPass.h"
-#include "rendering/core/GLContext.h"
-#include "resource/shader/ShaderManager.h"
+#include "ECS/World.h"
 #include "rendering/core/Framebuffer.h"
+#include "rendering/GpuData.h"
+#include "rendering/core/UniformBufferObject.h"
+#include "rendering/passes/RenderPass.h"
+#include "resource/shader/ShaderManager.h"
 
 class RenderPipeline {
-protected:
-    std::string name;
-    std::vector<std::unique_ptr<RenderPass>> passes;
-    GLContext *context;
-    ShaderManager *shaderManager;
+    std::vector<std::unique_ptr<RenderPass>> m_passes;
 
-    std::unique_ptr<Framebuffer> m_sceneFBO;
+    std::unique_ptr<Framebuffer>             m_sceneFBO;
+    std::unique_ptr<UniformBufferObject>     m_gpuLightUBO;
+    std::unique_ptr<UniformBufferObject>     m_gpuCameraUBO;
+
+protected:
+    ECSWorld      *m_world;
+    ShaderManager *m_shaderManager;
+
+    std::string m_name;
 
 public:
-    RenderPipeline(const std::string &n, GLContext *ctx, ShaderManager *sm);
-
+    RenderPipeline(std::string n, ShaderManager *sm, ECSWorld *world);
     virtual ~RenderPipeline() = default;
 
     virtual void Initialize() = 0;
 
-    void Execute(c_Camera &camera, c_Transform &transform, c_CameraOrientation &orientation, int width, int height);
+    void Execute(const GpuCamera &camera, int width, int height);
     void AddPass(std::unique_ptr<RenderPass> pass);
 
-    RenderPass *GetPass(const std::string &passName);
-    [[nodiscard]] const std::string &GetName() const;
-    [[nodiscard]] size_t GetPassCount() const;
+    [[nodiscard]] RenderPass *GetPass(const std::string &passName) const;
+
+    [[nodiscard]] const std::string &GetName() const { return m_name; }
+    [[nodiscard]] size_t GetPassCount()        const { return m_passes.size(); }
 };

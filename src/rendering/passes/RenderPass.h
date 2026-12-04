@@ -23,12 +23,12 @@ public:
     virtual void Execute(FrameContext &ctx) = 0;
     virtual void Cleanup() = 0;
 
-    static void BindTarget(GLuint fbo, int width, int height) {
+    static void BindTarget(const GLuint fbo, const int width, const int height) {
         glBindFramebuffer(GL_FRAMEBUFFER, fbo);
         glViewport(0, 0, width, height);
     }
 
-    void SetEnabled(bool e) { m_enabled = e; }
+    void SetEnabled(const bool e) { m_enabled = e; }
 
     [[nodiscard]] bool IsEnabled() const { return m_enabled; }
     [[nodiscard]] const std::string &GetName() const { return m_name; }

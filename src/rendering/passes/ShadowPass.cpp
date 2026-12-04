@@ -2,12 +2,12 @@
 #include <cassert>
 #include <entt/entt.hpp>
 #include <glm/gtc/matrix_transform.hpp>
-#include "core/logging/Logger.h"
 #include "ECS/components/Rendering.h"
 #include "UI/UICameraController.h"
+#include "core/logging/Logger.h"
+#include "rendering/GpuData.h"
 
-ShadowPass::ShadowPass(ShaderManager *sm, ECSWorld *world)
-    : RenderPass("ShadowPass", sm), m_World(world) {
+ShadowPass::ShadowPass(ShaderManager *sm) : RenderPass("ShadowPass", sm) {
     InitializeShadowMap(MAX_DIR_SPOT_LIGHTS);
     InitializeCubeShadowMap(MAX_POINT_LIGHTS);
 }
@@ -25,40 +25,19 @@ void ShadowPass::Execute(FrameContext &ctx) {
     if (!m_enabled || !m_World)
         return;
 
-    m_ShadowMapIndices.clear();
-    m_PointShadowMapIndices.clear();
-
-    std::vector<c_Light> shadowLights;
-    std::vector<c_Light> pointShadowLights;
-    std::vector<int> globalLightIndices;
-
     auto renderSceneDepth = [&](const std::string &shaderName) {
-        m_World->Each<c_Transform, c_Mesh, c_Visibility>(
-            [&](entt::entity entity, c_Transform &, c_Mesh &meshComp, c_Visibility &vis) {
-                if (!vis.isActive || !vis.visible || !meshComp.mesh)
-                    return;
+        for (auto &objectData : *ctx.objectDatas) {
+            const auto &vis   = objectData.visibility;
+            const auto &mesh  = objectData.mesh;
+            const auto &model = objectData.model;
 
-                glm::mat4 model = m_World->GetGlobalTransform(entity);
-                m_shaderManager->SetMat4(shaderName, "model", model);
-                meshComp.mesh->DrawDepthOnly();
-            }
-        );
+            if (!vis.isActive || !vis.visible || !mesh.mesh)
+                continue;
+
+            m_shaderManager->SetMat4(shaderName, "model", model);
+            mesh.mesh->DrawDepthOnly();
+        }
     };
-
-    m_World->Each<c_Light, c_Transform>(
-        [&](entt::entity e, c_Light &light, c_Transform) {
-            if (!light.isActive)
-                return;
-
-            if (light.castShadows && light.type == LightType::POINT && shadowLights.size() < MAX_DIR_SPOT_LIGHTS) {
-                m_PointShadowMapIndices[e] = static_cast<int>(pointShadowLights.size());
-                pointShadowLights.push_back(light);
-            } else if (light.castShadows && light.type != LightType::POINT && shadowLights.size() <
-                       MAX_DIR_SPOT_LIGHTS) {
-                m_ShadowMapIndices[e] = static_cast<int>(shadowLights.size());
-                shadowLights.push_back(light);
-            }
-        });
 
     m_shaderManager->Bind("shadow_depth");
     glDisable(GL_CULL_FACE);
@@ -66,10 +45,15 @@ void ShadowPass::Execute(FrameContext &ctx) {
 
     const auto frustumCorners = GetFrustumCornersWS(ctx.view, ctx.projection, 0.0f, m_shadowDistance);
 
-    for (int i = 0; i < shadowLights.size(); i++) {
-        auto &light = shadowLights[i];
+    for (const auto &lightData : *ctx.lightDatas) {
+        if (lightData.lightData.type == LightType::POINT) continue;
 
-        glBindFramebuffer(GL_FRAMEBUFFER, m_ShadowFBOs[i]);
+        const int16_t shadowIndex = lightData.shadowIndex;
+        if (shadowIndex < 0) continue;
+
+        auto &light = lightData.lightData;
+
+        glBindFramebuffer(GL_FRAMEBUFFER, m_ShadowFBOs[shadowIndex]);
         glViewport(0, 0, m_ShadowMapSize, m_ShadowMapSize);
         glClear(GL_DEPTH_BUFFER_BIT);
 
@@ -82,10 +66,11 @@ void ShadowPass::Execute(FrameContext &ctx) {
         else
             continue;
 
-        m_LightSpaceMatrices[i] = lightMatrix;
+        m_LightSpaceMatrices[shadowIndex] = lightMatrix;
         m_shaderManager->SetMat4("shadow_depth", "lightSpaceMatrix", lightMatrix);
 
         renderSceneDepth("shadow_depth");
+
     }
 
     m_shaderManager->Unbind();
@@ -95,10 +80,15 @@ void ShadowPass::Execute(FrameContext &ctx) {
     glViewport(0, 0, m_ShadowMapSize, m_ShadowMapSize);
     glClear(GL_DEPTH_BUFFER_BIT);
 
-    for (int i = 0; i < pointShadowLights.size(); i++) {
-        auto &light = pointShadowLights[i];
+    for (const auto &lightData : *ctx.lightDatas) {
+        if (lightData.lightData.type != LightType::POINT) continue;
 
-        m_shaderManager->SetInt("shadowCubeMapDepth", "layerOffset", i);
+        auto &light       = lightData.lightData;
+        auto &shadowIndex = lightData.shadowIndex;
+
+        if (shadowIndex < 0) continue;
+
+        m_shaderManager->SetInt("shadowCubeMapDepth", "layerOffset", shadowIndex);
 
         auto matrices = BuildPointSpaceMatrices(light);
         for (int face = 0; face < 6; face++) {
@@ -106,7 +96,7 @@ void ShadowPass::Execute(FrameContext &ctx) {
             m_shaderManager->SetMat4("shadowCubeMapDepth", name, matrices[face]);
         }
 
-        float far = std::max(light.radius, 100.0f);
+        const float far = std::max(light.radius, 100.0f);
         m_shaderManager->SetVec3("shadowCubeMapDepth", "lightPos", light.position);
         m_shaderManager->SetFloat("shadowCubeMapDepth", "far_plane", far);
 
@@ -115,8 +105,6 @@ void ShadowPass::Execute(FrameContext &ctx) {
 
     auto &out = ctx.shadows;
     out.lightMatrices  = &m_LightSpaceMatrices;
-    out.dirSpotIndices = &m_ShadowMapIndices;
-    out.cubeIndices    = &m_PointShadowMapIndices;
     out.cubeArray      =  m_CubeShadowMapArray;
     out.dirSpotArray   =  m_ShadowMapArray;
 
@@ -146,9 +134,6 @@ void ShadowPass::Cleanup() {
         glDeleteTextures(1, &m_CubeShadowMapArray);
         m_CubeShadowMapArray = 0;
     }
-
-    m_LightSpaceMatrices.clear();
-    m_ShadowMapIndices.clear();
 }
 
 void ShadowPass::SetShadowMapSize(int size) {
@@ -213,7 +198,7 @@ void ShadowPass::InitializeCubeShadowMap(const int count) {
     glDrawBuffer(GL_NONE);
     glReadBuffer(GL_NONE);
 
-    GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
+    const GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
     if (status != GL_FRAMEBUFFER_COMPLETE)
         Logger::Log(LogLevel::ERROR, "ShadowPass: Cube FBO incomplete — " + std::to_string(status));
     else

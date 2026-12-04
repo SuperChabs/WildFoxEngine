@@ -14,7 +14,7 @@
 #include "ECS/World.h"
 #include "resource/ResourceModule.h"
 
-/// @file RenderingModule.cppm
+/// @file RenderingModule.h
 /// @brief Module responsible for all graphics and rendering
 /// @author SuperChabs
 /// @date 2026-02-06
@@ -41,76 +41,29 @@ class RenderingModule : public IModule {
     bool hasOpenGL = false;
 
 public:
-    /**
-     * @brief Constructor
-     * @param win GLFW window (for OpenGL context)
-     * @param ecs ECS World (for render systems)
-     */
     RenderingModule(GLFWwindow *win, ECSWorld *ecs, ModuleManager *mm);
 
-    /**
-     * @brief Initialize rendering module
-     * @return true if successful, false if critical error occurred
-     */
     bool OnInitialize() override;
-
-    /**
-     * @brief Update module (called every frame)
-     * @param deltaTime Time since last frame
-     */
     void Update(float deltaTime) override;
-
-    /**
-     * @brief Shutdown module
-     */
     void Shutdown() override;
 
     /// @name IModule interface
     /// @{
-    const char *GetName() const override;
-
-    bool IsRequired() const override;
-
+    [[nodiscard]] const char *GetName() const override { return "Rendering"; }
+    [[nodiscard]] bool IsRequired() const override { return false;}
     /// @}
 
     /// @name Getters
     /// @{
-    Renderer *GetRenderer();
-
-    Skybox *GetSkybox();
-
-    bool HasOpenGL() const;
-
+    [[nodiscard]] Renderer *GetRenderer() const { return renderer.get(); }
+    [[nodiscard]] Skybox   *GetSkybox() const { return skybox.get(); }
+    [[nodiscard]] bool      HasOpenGL() const { return hasOpenGL;}
     /// @}
 
 private:
-    /**
-     * @brief Initialize OpenGL context
-     * @return true if OpenGL is available
-     */
     bool InitializeOpenGL();
-
-    /**
-     * @brief Load shaders and materials
-     * @return true if successful
-     */
-    bool LoadResources();
-
-    /**
-     * @brief Create Skybox
-     * @return true if successful
-     */
+    bool LoadResources() const;
     bool CreateSkybox();
-
-    /**
-     * @brief Create Renderer instance
-     * @return true if successful
-     */
     bool CreateRenderer();
-
-    /**
-     * @brief Initialize Renderer with skybox data
-     * @return true if successful
-     */
-    bool InitializeRenderer();
+    bool InitializeRenderer() const;
 };

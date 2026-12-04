@@ -18,13 +18,9 @@ void SkyboxPass::Execute(FrameContext &ctx) {
 
     BindTarget(ctx.sceneFBO, ctx.width, ctx.height);
 
-    const auto skyboxView = glm::mat4(glm::mat3(ctx.view));
-    m_shaderManager->SetMat4("skybox", "view", skyboxView);
-    m_shaderManager->SetMat4("skybox", "projection", ctx.projection);
-
     glBindVertexArray(m_skyboxVAO);
     glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, m_cubeMapTexture);
+    glBindTexture(GL_TEXTURE_CUBE_MAP, m_cubeMapTexture);
     glDrawArrays(GL_TRIANGLES, 0, 36);
     glBindVertexArray(0);
 

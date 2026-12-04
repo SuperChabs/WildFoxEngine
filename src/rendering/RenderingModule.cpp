@@ -68,26 +68,6 @@ void RenderingModule::Shutdown() {
     Logger::Log(LogLevel::INFO, "RenderingModule shutdown complete");
 }
 
-const char *RenderingModule::GetName() const {
-    return "Rendering";
-}
-
-bool RenderingModule::IsRequired() const {
-    return false;
-}
-
-Renderer *RenderingModule::GetRenderer() {
-    return renderer.get();
-}
-
-Skybox *RenderingModule::GetSkybox() {
-    return skybox.get();
-}
-
-bool RenderingModule::HasOpenGL() const {
-    return hasOpenGL;
-}
-
 bool RenderingModule::InitializeOpenGL() {
     Logger::Log(LogLevel::INFO, "Checking OpenGL availability...");
 
@@ -115,7 +95,7 @@ bool RenderingModule::InitializeOpenGL() {
     return true;
 }
 
-bool RenderingModule::LoadResources() {
+bool RenderingModule::LoadResources() const {
     Logger::Log(LogLevel::INFO, "Loading resources...");
 
     try {
@@ -141,7 +121,7 @@ bool RenderingModule::CreateSkybox() {
     Logger::Log(LogLevel::INFO, "Creating skybox...");
 
     try {
-        std::vector<std::string> faces =
+        const std::vector<std::string> faces =
         {
             "assets/textures/skybox4/right.bmp",
             "assets/textures/skybox4/left.bmp",
@@ -150,25 +130,14 @@ bool RenderingModule::CreateSkybox() {
             "assets/textures/skybox4/front.bmp",
             "assets/textures/skybox4/back.bmp"
         };
+        unsigned int cubeMapTexture = resourceModule->GetTextureManager()->LoadCubemap(faces);
 
-        //     std::vector<std::string> faces = 
-        //    {
-        //         "assets/textures/error.png",
-        //         "assets/textures/error.png",
-        //         "assets/textures/error.png",
-        //         "assets/textures/error.png",
-        //         "assets/textures/error.png",
-        //         "assets/textures/error.png"
-        //     }; 
-
-        unsigned int cubemapTexture = resourceModule->GetTextureManager()->LoadCubemap(faces);
-
-        if (cubemapTexture == 0) {
+        if (cubeMapTexture == 0) {
             Logger::Log(LogLevel::ERROR, "Failed to load cubemap texture");
             return false;
         }
 
-        skybox = std::make_unique<Skybox>(cubemapTexture, "skybox");
+        skybox = std::make_unique<Skybox>(cubeMapTexture, "skybox");
 
         Logger::Log(LogLevel::INFO, "Skybox created successfully");
         return true;
@@ -206,7 +175,7 @@ bool RenderingModule::CreateRenderer() {
     }
 }
 
-bool RenderingModule::InitializeRenderer() {
+bool RenderingModule::InitializeRenderer() const {
     Logger::Log(LogLevel::INFO, "Initializing renderer...");
 
     if (!renderer) {
@@ -218,8 +187,8 @@ bool RenderingModule::InitializeRenderer() {
         Logger::Log(LogLevel::WARNING, "Skybox is null, using fallback");
     }
 
-    GLuint skyboxVAO = skybox ? skybox->GetVAO() : 0;
-    GLuint skyboxTexture = skybox ? skybox->GetTexture() : 0;
+    const GLuint skyboxVAO     = skybox ? skybox->GetVAO() : 0;
+    const GLuint skyboxTexture = skybox ? skybox->GetTexture() : 0;
 
     if (!renderer->Initialize(skyboxVAO, skyboxTexture)) {
         Logger::Log(LogLevel::ERROR, "Renderer initialization failed");

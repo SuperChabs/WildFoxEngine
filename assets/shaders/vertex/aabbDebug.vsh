@@ -1,8 +1,14 @@
-#version 330 core
+#version 460 core
+
 layout(location = 0) in vec3 aPos;
 
-uniform mat4 view;
-uniform mat4 projection;
+layout(std140, binding = 1) uniform CameraBlock {
+    mat4  view;
+    mat4  projection;
+    vec3  cameraPos;
+    float nearZ;
+};
+
 uniform float pointSize;
 
 void main() {

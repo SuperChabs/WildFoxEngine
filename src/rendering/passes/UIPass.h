@@ -9,7 +9,7 @@
 
 class UIPass : public RenderPass {
 public:
-    UIPass( ShaderManager *sm);
+    explicit UIPass(ShaderManager *sm);
 
     void Setup() override;
     void Execute(FrameContext &ctx) override;

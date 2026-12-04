@@ -21,13 +21,6 @@ void UIPass::Execute(FrameContext &ctx) {
 
     BindTarget(ctx.sceneFBO, ctx.width, ctx.height);
 
-    std::string shaderName = "icon";
-
-    m_shaderManager->Bind(shaderName);
-    m_shaderManager->SetMat4(shaderName, "projection", ctx.projection);
-    m_shaderManager->SetMat4(shaderName, "view", ctx.view);
-    m_shaderManager->Unbind();
-
     Cleanup();
 }
 

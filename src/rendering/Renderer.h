@@ -49,7 +49,7 @@ public:
     void Shutdown();
 
     void BeginFrame();
-    void Render(c_Camera &camera, c_Transform &transform, c_CameraOrientation &orientation, int width, int height);
+    void Render(const GpuCamera &camera, int width, int height);
     void EndFrame();
 
     void SetClearColor(const glm::vec4 &color) { config.clearColor = color; }

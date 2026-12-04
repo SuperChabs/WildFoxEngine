@@ -13,6 +13,6 @@ class ForwardPipeline : public RenderPipeline {
     GLuint m_cubeMapTexture;
 
 public:
-    ForwardPipeline(GLContext *ctx, ShaderManager *sm, ECSWorld *w, GLuint skyVAO, GLuint cubeMap);
+    ForwardPipeline(ShaderManager *sm, ECSWorld *w, GLuint skyVAO, GLuint cubeMap);
     void Initialize() override;
 };

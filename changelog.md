@@ -202,3 +202,9 @@ long time no see. im in 11th Grade now and it seems not so difficult as i expect
 ### v0.10.1
 ##### 30.11.2026
 - some code clean up
+
+### v0.11
+##### 04.12.2026
+- add UBO for camera and lights
+- refractor renderer for collecting all frame data once per frame
+- delete unnecessary systems

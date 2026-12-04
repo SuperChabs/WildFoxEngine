@@ -130,11 +130,20 @@ void Engine::OnRender() {
     if (debugOverlay->GetGameViewportWindow()->IsOpen()) {
         gameFB->Bind();
 
+        const auto &camera      = ecs->GetComponent<c_Camera>(gameCam);
+        const auto &transform   = ecs->GetComponent<c_Transform>(gameCam);
+        const auto &orientation = ecs->GetComponent<c_CameraOrientation>(gameCam);
+
+        const GpuCamera gameCamera = {
+            .view       = orientation.GetViewMatrix(transform.position),
+            .projection = camera.GetProjectionMatrix(gameViewportSize.x / gameViewportSize.y),
+            .cameraPos  = transform.position,
+            .nearZ      = camera.nearPlane
+        };
+
         renderer->BeginFrame();
         renderer->Render(
-            ecs->GetComponent<c_Camera>(gameCam),
-            ecs->GetComponent<c_Transform>(gameCam),
-            ecs->GetComponent<c_CameraOrientation>(gameCam),
+            gameCamera,
             static_cast<int>(gameViewportSize.x),
             static_cast<int>(gameViewportSize.y)
         );

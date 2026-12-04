@@ -23,9 +23,9 @@ MeshRenderer::MeshRenderer(const std::vector<Vertex> &vertices, const std::vecto
     EBO->SetData(indices.data(), static_cast<unsigned int>(indices.size()), GL_STATIC_DRAW);
 
     VAO->AddAttribute(0, 3, GL_FLOAT, false, sizeof(Vertex), 0); // Position
-    VAO->AddAttribute(1, 3, GL_FLOAT, false, sizeof(Vertex), offsetof(Vertex, Normal)); // Normal
-    VAO->AddAttribute(2, 2, GL_FLOAT, false, sizeof(Vertex), offsetof(Vertex, TexCoords)); // TexCoords
-    VAO->AddAttribute(3, 3, GL_FLOAT, false, sizeof(Vertex), offsetof(Vertex, Tangent)); // Tangent
+    VAO->AddAttribute(1, 3, GL_FLOAT, false, sizeof(Vertex), offsetof(Vertex, Normal));    // Normal
+    VAO->AddAttribute(2, 2, GL_FLOAT, false, sizeof(Vertex), offsetof(Vertex, TexCoords)); // TexCoordinates
+    VAO->AddAttribute(3, 3, GL_FLOAT, false, sizeof(Vertex), offsetof(Vertex, Tangent));   // Tangent
     VAO->AddAttribute(4, 3, GL_FLOAT, false, sizeof(Vertex), offsetof(Vertex, Bitangent)); // Bitangent
 
     VAO->Unbind();

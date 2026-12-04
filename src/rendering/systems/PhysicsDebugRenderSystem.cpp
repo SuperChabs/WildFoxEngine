@@ -24,8 +24,7 @@ PhysicsDebugRenderSystem::PhysicsDebugRenderSystem() {
 }
 
 void PhysicsDebugRenderSystem::Update(ECSWorld &ecs, ShaderManager &shaderManager,
-                                      const std::string &shaderName, const glm::mat4 &view,
-                                      const glm::mat4 &projection) const {
+                                      const std::string &shaderName) const {
     if (!m_enabled) return;
 
     glEnable(GL_BLEND);
@@ -34,8 +33,6 @@ void PhysicsDebugRenderSystem::Update(ECSWorld &ecs, ShaderManager &shaderManage
     glEnable(GL_PROGRAM_POINT_SIZE);
 
     shaderManager.Bind(shaderName);
-    shaderManager.SetMat4(shaderName, "view", view);
-    shaderManager.SetMat4(shaderName, "projection", projection);
     shaderManager.SetFloat(shaderName, "pointSize", pointPx);
 
     ecs.Each<c_Transform, c_Collider>(

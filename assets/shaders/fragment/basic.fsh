@@ -21,30 +21,34 @@ uniform vec2 tiling;
 
 // light
 struct Light {
-    int   type; // 0 = directional, 1 = point, 2 = spot
-    int   shadowIndex;
+    vec3 direction; float constant;
 
-    vec3  position;
-    vec3  direction;
+    vec3 ambient;   float linear;
+    vec3 diffuse;   float quadratic;
+    vec3 specular;  float farPlane;
 
-    vec3  ambient;
-    vec3  diffuse;
-    vec3  specular;
-
-    float constant;
-    float linear;
-    float quadratic;
+    vec3 position;
+    int _pad;
 
     float innerCutoff;
     float outerCutoff;
 
-    float farPlane;
+    int shadowIndex;
+    int type; // 0 = directional, 1 = point, 2 = spot
+
 };
 
-uniform Light lights[MAX_LIGHTS];
-uniform int numLights;
+layout(std140, binding = 0) uniform LightBlock {
+    Light lights[MAX_LIGHTS];
+    int   numLights;
+};
 
-uniform vec3 viewPos;
+layout(std140, binding = 1) uniform CameraBlock {
+    mat4  view;
+    mat4  projection;
+    vec3  cameraPos;
+    float nearZ;
+};
 
 // shadows
 uniform sampler2DArrayShadow shadowMapArray;
@@ -223,7 +227,7 @@ vec3 CalcSpot(Light light, vec3 normal, vec3 viewDir,
 void main()
 {
     vec3 norm = normalize(Normal);
-    vec3 viewDir = normalize(viewPos - FragPos);
+    vec3 viewDir = normalize(cameraPos - FragPos);
 
     vec3 diffuseTex = SampleDiffuse();
     vec3 specularTex = SampleSpecular();

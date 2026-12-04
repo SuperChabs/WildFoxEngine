@@ -261,7 +261,7 @@ std::shared_ptr<Mesh> ProcessMesh(aiMesh *mesh, const aiScene *scene, const std:
             material->Get(AI_MATKEY_COLOR_DIFFUSE, color);
             glm::vec3 matColor(color.r, color.g, color.b);
 
-            Logger::Log(LogLevel::INFO,
+            Logger::Log(LogLevel::WARNING,
                         "No textures found. Creating COLOR material with color: (" + std::to_string(matColor.x) + ", " +
                         std::to_string(matColor.y) + ", " + std::to_string(matColor.z) + ")");
             meshMaterial = std::make_shared<Material>(matColor, materialName);

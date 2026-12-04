@@ -36,8 +36,9 @@ void ShaderManager::Load() {
         shader->ID = glID;
         shader->name = config.name;
 
-        ShaderObj *shaderPtr = shader.get();
         shaders[config.name] = std::move(shader);
+
+
 
         Logger::Log(LogLevel::INFO, "Shader loaded: " + config.name + " (GL ID: " + std::to_string(glID) + ")");
     }
@@ -166,6 +167,15 @@ void ShaderManager::Bind(const std::string &name) {
     }
 }
 
+void ShaderManager::BindUniformBlockToBindingPoint(const std::string &name, const std::string &uniformBlockName,
+        const GLuint bindingPoint) const {
+    const auto blockIndex = GetUniformBlockIndex(name, uniformBlockName);
+    if (blockIndex != GL_INVALID_INDEX) {
+        const ShaderObj *shader = GetShader(name);
+        glUniformBlockBinding(shader->ID, blockIndex, bindingPoint);
+    }
+}
+
 void ShaderManager::Unbind() {
     glUseProgram(0);
     currentShader = 0;
@@ -223,6 +233,40 @@ void ShaderManager::SetMat4(const std::string &shaderName, const std::string &va
             glGetUniformLocation(shader->ID, variableName.c_str()),
             1, GL_FALSE, &m[0][0]);
 }
+GLuint ShaderManager::GetUniformBlockIndex(const std::string &name, const std::string &uniformBlockName) const {
+    const ShaderObj *shader = GetShader(name);
+
+    if (!shader->IsValid()) {
+        Logger::Log(LogLevel::ERROR, "Cannot get index of uniform block " + uniformBlockName +
+            ", when shader program is not valid!");
+        return GL_INVALID_INDEX;
+    }
+
+    const GLuint result = glGetUniformBlockIndex(shader->ID, uniformBlockName.c_str());
+    if (result == GL_INVALID_INDEX) {
+        Logger::Log(LogLevel::ERROR, "Cannot get index of uniform block " + uniformBlockName +
+            ", check if such uniform block really exists!");
+    }
+    return result;
+}
+size_t ShaderManager::GetUniformBLockSize(const std::string &name, const std::string &uniformBlockName) const {
+    const ShaderObj *shader = GetShader(name);
+
+    if (!shader->IsValid()) {
+        Logger::Log(LogLevel::ERROR, "Cannot get size of uniform block " + uniformBlockName +
+            ", when shader program is not valid!");
+        return GL_INVALID_INDEX;
+    }
+
+    GLint size = 0;
+    const GLuint uniformBlockIndex = GetUniformBlockIndex(name, uniformBlockName);
+    glGetActiveUniformBlockiv(shader->ID, uniformBlockIndex, GL_UNIFORM_BLOCK_DATA_SIZE, &size);
+    if (size == GL_INVALID_INDEX) {
+        Logger::Log(LogLevel::ERROR, "Cannot get size of uniform block " + uniformBlockName +
+            ", check if such uniform block really exists!");
+    }
+    return size;
+}
 
 ShaderObj *ShaderManager::GetShader(const std::string &name) const {
     auto it = shaders.find(name);
@@ -232,7 +276,6 @@ ShaderObj *ShaderManager::GetShader(const std::string &name) const {
     return nullptr;
 }
 
-// --- split_headers: auto-generated ---
 
 GLuint ShaderManager::GetCurrentShader() {
     return currentShader;

@@ -22,10 +22,9 @@ class MeshRenderer {
 
 public:
     MeshRenderer(const std::vector<Vertex> &vertices, const std::vector<unsigned int> &indices);
-
     MeshRenderer(const float *data, size_t dataSize, int stride);
 
     void Draw();
 
-    size_t GetVertexCount() const;
+    [[nodiscard]] size_t GetVertexCount() const;
 };

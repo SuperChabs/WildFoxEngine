@@ -19,9 +19,9 @@ enum class PipelineType {
 };
 
 class PipelineBuilder {
-    GLContext *context = nullptr;
+    GLContext     *context = nullptr;
     ShaderManager *shaderManager = nullptr;
-    ECSWorld *world = nullptr;
+    ECSWorld      *world = nullptr;
 
     GLuint skyboxVAO = 0;
     GLuint cubemapTexture = 0;
@@ -72,10 +72,7 @@ public:
 
         switch (type) {
             case PipelineType::FORWARD:
-                pipeline = std::make_unique<ForwardPipeline>(
-                    context, shaderManager, world,
-                    skyboxVAO, cubemapTexture
-                );
+                pipeline = std::make_unique<ForwardPipeline>(shaderManager, world, skyboxVAO, cubemapTexture);
                 break;
 
             case PipelineType::DEFERRED:
