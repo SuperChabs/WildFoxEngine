@@ -7,7 +7,6 @@
 
 #include "rendering/pipeline/RenderPipeline.h"
 #include "rendering/pipeline/ForwardPipeline.h"
-#include "rendering/core/GLContext.h"
 #include "resource/shader/ShaderManager.h"
 #include "ECS/World.h"
 #include "core/logging/Logger.h"
@@ -19,60 +18,61 @@ enum class PipelineType {
 };
 
 class PipelineBuilder {
-    GLContext     *context = nullptr;
-    ShaderManager *shaderManager = nullptr;
-    ECSWorld      *world = nullptr;
+    ShaderManager  *m_shaderManager  = nullptr;
+    TextureManager *m_textureManager = nullptr;
+    ECSWorld       *m_world          = nullptr;
 
-    GLuint skyboxVAO = 0;
-    GLuint cubemapTexture = 0;
+    GLuint m_skyboxVAO = 0;
+    GLuint m_cubeMapTexture = 0;
 
-    PipelineType type = PipelineType::FORWARD;
+    PipelineType m_type = PipelineType::FORWARD;
 
 public:
-    PipelineBuilder &SetContext(GLContext *ctx) {
-        context = ctx;
+
+    PipelineBuilder &SetShaderManager(ShaderManager *sm) {
+        m_shaderManager = sm;
         return *this;
     }
 
-    PipelineBuilder &SetShaderManager(ShaderManager *sm) {
-        shaderManager = sm;
+    PipelineBuilder &SetTextureManager(TextureManager *tm) {
+        m_textureManager = tm;
         return *this;
     }
 
     PipelineBuilder &SetWorld(ECSWorld *w) {
-        world = w;
+        m_world = w;
         return *this;
     }
 
     PipelineBuilder &SetSkybox(GLuint vao, GLuint cubemap) {
-        skyboxVAO = vao;
-        cubemapTexture = cubemap;
+        m_skyboxVAO = vao;
+        m_cubeMapTexture = cubemap;
         return *this;
     }
 
     PipelineBuilder &SetType(PipelineType t) {
-        type = t;
+        m_type = t;
         return *this;
     }
 
     std::unique_ptr<RenderPipeline> Build() {
         Logger::Log(LogLevel::DEBUG, "PipelineBuilder::Build() checking components:");
-        Logger::Log(LogLevel::DEBUG, "  - context: " + std::string(context ? "OK" : "NULL"));
-        Logger::Log(LogLevel::DEBUG, "  - shaderManager: " + std::string(shaderManager ? "OK" : "NULL"));
-        Logger::Log(LogLevel::DEBUG, "  - world: " + std::string(world ? "OK" : "NULL"));
-        Logger::Log(LogLevel::DEBUG, "  - skyboxVAO: " + std::to_string(skyboxVAO));
-        Logger::Log(LogLevel::DEBUG, "  - cubemapTexture: " + std::to_string(cubemapTexture));
+        Logger::Log(LogLevel::DEBUG, "  - shaderManager: " + std::string(m_shaderManager ? "OK" : "NULL"));
+        Logger::Log(LogLevel::DEBUG, "  - world: " + std::string(m_world ? "OK" : "NULL"));
+        Logger::Log(LogLevel::DEBUG, "  - skyboxVAO: " + std::to_string(m_skyboxVAO));
+        Logger::Log(LogLevel::DEBUG, "  - cubemapTexture: " + std::to_string(m_cubeMapTexture));
 
-        if (!shaderManager || !world) {
+        if (!m_shaderManager || !m_world) {
             Logger::Log(LogLevel::ERROR, "PipelineBuilder: Missing required components");
             return nullptr;
         }
 
         std::unique_ptr<RenderPipeline> pipeline;
 
-        switch (type) {
+        switch (m_type) {
             case PipelineType::FORWARD:
-                pipeline = std::make_unique<ForwardPipeline>(shaderManager, world, skyboxVAO, cubemapTexture);
+                pipeline = std::make_unique<ForwardPipeline>(m_shaderManager,m_textureManager, m_world, m_skyboxVAO,
+                    m_cubeMapTexture);
                 break;
 
             case PipelineType::DEFERRED:

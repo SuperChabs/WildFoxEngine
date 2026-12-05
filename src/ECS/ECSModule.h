@@ -11,7 +11,7 @@ class ECSModule : public IModule {
 public:
     bool OnInitialize() override;
 
-    void Update(float deltaTime) override;
+    void Update(float /*deltaTime*/) override;
 
     void Shutdown() override;
 

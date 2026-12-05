@@ -26,12 +26,12 @@ class ShadowPass : public RenderPass {
     float m_casterMargin   = 50.0f;
 
 public:
-    ShadowPass(ShaderManager *sm);
+    explicit ShadowPass(ShaderManager *sm);
     ~ShadowPass() override;
 
     void Setup() override;
     void Execute(FrameContext &ctx) override;
-    void Cleanup() override;
+    void Clear();
 
     int GetShadowMapSize() const { return m_ShadowMapSize; }
 

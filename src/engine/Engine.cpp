@@ -87,7 +87,7 @@ bool Engine::OnInitialize() {
     m_scriptModule    = InitModule<ScriptModule>(mm);
     if (!m_scriptModule)    return false;
 
-    m_uiModule        = InitModule<UIModule>(m_ecsModule->GetECS(), m_sceneModule->GetSceneManager(), mm, glfwWin);
+    m_uiModule        = InitModule<UIModule>(m_ecsModule->GetECS(), mm, glfwWin);
     if (!m_uiModule)        return false;
 
     m_ech = std::make_unique<EditorCommandHandler>(mm);
@@ -100,8 +100,6 @@ bool Engine::OnInitialize() {
     m_sceneModule->GetSceneManager()->SetPlayMode(false);
 
     CommandManager::ExecuteCommand("onDebugPauseToggle", {});
-
-    m_renderingModule->GetRenderer()->SetEnableShadows(true);
 
     Logger::Log(LogLevel::INFO, "==================================");
     Logger::Log(LogLevel::INFO, "Engine initialized successfully");

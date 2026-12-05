@@ -1,8 +1,8 @@
 #pragma once
 
-#include "physics/PhysicsModule.h"
-#include "../../rendering/systems/PhysicsDebugRenderSystem.h"
+#include "../../../rendering/systems/PhysicsDebugRenderSystem.h"
 #include "ECS/components/Joint.h"
+#include "physics/PhysicsModule.h"
 
 class PhysicsControlPanel {
     bool m_showOpenJointDialog = false;
@@ -11,7 +11,7 @@ class PhysicsControlPanel {
     JointType m_selectedType = JointType::NONE;
 
 public:
-    void Render(ECSWorld *world, PhysicsModule *physicsModule, PhysicsDebugRenderSystem *debugSystem);
+    void Render(ECSWorld *world, PhysicsModule *physicsModule);
 
 private:
     void RenderOnCreateJoint(ECSWorld *world);

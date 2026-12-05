@@ -5,11 +5,13 @@
 #include <vector>
 
 #include "ECS/World.h"
-#include "rendering/core/Framebuffer.h"
 #include "rendering/GpuData.h"
+#include "rendering/PassContext.h"
+#include "rendering/core/Framebuffer.h"
 #include "rendering/core/UniformBufferObject.h"
 #include "rendering/passes/RenderPass.h"
 #include "resource/shader/ShaderManager.h"
+#include "resource/texture/TextureManager.h"
 
 class RenderPipeline {
     std::vector<std::unique_ptr<RenderPass>> m_passes;
@@ -18,19 +20,24 @@ class RenderPipeline {
     std::unique_ptr<UniformBufferObject>     m_gpuLightUBO;
     std::unique_ptr<UniformBufferObject>     m_gpuCameraUBO;
 
-protected:
-    ECSWorld      *m_world;
-    ShaderManager *m_shaderManager;
+    std::vector<ObjectData>   m_objectDatas{};
+    std::vector<LightData>    m_lightDatas{};
+    std::vector<IconData>     m_iconDatas{};
+    std::vector<ColliderData> m_colliderDatas{};
 
-    std::string m_name;
+protected:
+    ECSWorld       *m_world;
+    ShaderManager  *m_shaderManager;
+    TextureManager *m_textureManager;
+    std::string     m_name;
 
 public:
-    RenderPipeline(std::string n, ShaderManager *sm, ECSWorld *world);
+    RenderPipeline(std::string n, ShaderManager *sm, TextureManager *tm, ECSWorld *world);
     virtual ~RenderPipeline() = default;
 
     virtual void Initialize() = 0;
 
-    void Execute(const GpuCamera &camera, int width, int height);
+    void Execute(const GpuCamera &camera, int width, int height, RenderDebugSettings *settings);
     void AddPass(std::unique_ptr<RenderPass> pass);
 
     [[nodiscard]] RenderPass *GetPass(const std::string &passName) const;

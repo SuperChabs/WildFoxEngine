@@ -2,36 +2,28 @@
 
 #include <memory>
 #include <chrono>
-#include <entt/entt.hpp>
 
 #include <glm/glm.hpp>
 #include <glad/glad.h>
 
-#include "rendering/core/GLContext.h"
-#include "rendering/core/Framebuffer.h"
 #include "rendering/pipeline/RenderPipeline.h"
 #include "rendering/RenderingTypes.h"
 #include "resource/shader/ShaderManager.h"
 #include "resource/texture/TextureManager.h"
 #include "ECS/World.h"
-#include "systems/IconRenderSystem.h"
 
 static constexpr int SHADOW_MAP_SLOT = 6;
 static constexpr int CUBE_SHADOW_MAP_SLOTS = 4;
 
 class Renderer {
-    std::unique_ptr<GLContext> context;
-    std::unique_ptr<RenderPipeline> pipeline;
+    std::unique_ptr<RenderPipeline> m_forwardRenderPipeline;
 
-    std::unique_ptr<IconRenderSystem> m_icon;
+    ShaderManager *m_shaderManager;
+    ECSWorld *m_world;
 
-    ShaderManager *shaderManager;
-    ECSWorld *world;
+    RenderDebugSettings m_debugSettings;
 
-    RendererConfig config;
-    RenderStats stats;
-
-    bool initialized = false;
+    bool m_initialized = false;
 
     using Clock = std::chrono::high_resolution_clock;
     using TimePoint = std::chrono::time_point<Clock>;
@@ -45,25 +37,12 @@ public:
 
     ~Renderer();
 
-    bool Initialize(GLuint skyboxVAO, GLuint cubemapTexture);
+    bool Initialize(GLuint skyboxVAO, GLuint cubeMapTexture);
     void Shutdown();
 
     void BeginFrame();
-    void Render(const GpuCamera &camera, int width, int height);
+    void Render(const GpuCamera &camera, int width, int height, bool editorView = false);
     void EndFrame();
 
-    void SetClearColor(const glm::vec4 &color) { config.clearColor = color; }
-    void SetWireframe(bool enable);
-    void SetEnableShadows(bool enable);
-
-    [[nodiscard]] const RenderStats &GetStats()  const { return stats; }
-    [[nodiscard]] RendererConfig     GetConfig() const { return config; }
-    [[nodiscard]] IconRenderSystem  *GetIcon()   const { return m_icon.get(); }
-
-    [[nodiscard]] bool IsInitialized() const { return initialized; }
-
-private:
-    void ApplySettings();
-
-    void LogStats() const;
+    [[nodiscard]] bool IsInitialized() const { return m_initialized; }
 };

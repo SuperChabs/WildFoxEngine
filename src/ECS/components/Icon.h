@@ -10,7 +10,7 @@ struct c_Icon {
 
     c_Icon() = default;
 
-    c_Icon(const std::string &path, float s = 0.5f)
+    explicit c_Icon(const std::string &path, const float s = 0.5f)
         : iconTexturePath(path), scale(s) {
     }
 };

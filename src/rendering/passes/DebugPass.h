@@ -8,20 +8,25 @@
 
 #pragma once
 
+#include <memory>
+
+#include "RenderPass.h"
+#include "rendering/systems/IconRenderSystem.h"
+#include "rendering/systems/PhysicsDebugRenderSystem.h"
+
 /**
- * @brief 
+ * @brief
  */
-class DebugPass {
+class DebugPass : public RenderPass {
+    std::unique_ptr<PhysicsDebugRenderSystem> m_physicsDebugSystem;
+    std::unique_ptr<IconRenderSystem>         m_iconRenderSystem;
+
+    TextureManager *m_textureManager;
+    ShaderManager  *m_shaderManager;
+
 public:
-    /**
-     * @brief Default constructor.
-     */
-    DebugPass() = default;
+    DebugPass(TextureManager *tm, ShaderManager *sm);
 
-    /**
-     * @brief Default destructor.
-     */
-    ~DebugPass() = default;
-
-private:
+    void Setup() override;
+    void Execute(FrameContext &ctx) override;
 };

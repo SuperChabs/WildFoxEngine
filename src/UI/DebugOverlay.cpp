@@ -22,7 +22,7 @@ DebugOverlay::DebugOverlay() {
 }
 
 void DebugOverlay::Render(ECSWorld *ecs, MaterialManager *materialManager, SceneSerializer *ss, EditorCamera &editorCamera,
-                          PhysicsModule *physicsModule, PhysicsDebugRenderSystem *physicsDebug) {
+                          PhysicsModule *physicsModule) {
     if (!visible || !ecs) return;
 
     ImGuiViewport *viewport = ImGui::GetMainViewport();
@@ -68,7 +68,11 @@ void DebugOverlay::Render(ECSWorld *ecs, MaterialManager *materialManager, Scene
     }
 
     if (ImGui::Begin("Physics"))
-        physicsControlPanel.Render(ecs, physicsModule, physicsDebug);
+        physicsControlPanel.Render(ecs, physicsModule);
+    ImGui::End();
+
+    if (ImGui::Begin("Render"))
+        RenderControlPanel::Render();
     ImGui::End();
 
     editorViewportWindow.Render(*ecs, m_selected, editorFramebuffer.get(), &editorCamera);
@@ -488,7 +492,7 @@ void DebugOverlay::RenderPrefabsDialog() {
     constexpr auto formatPrefab = [](const std::string &prefabName) {
         std::string result;
 
-        for (int i = 0; i < prefabName.size(); i++) {
+        for (int i = 0; i < static_cast<int>(prefabName.size()); i++) {
             const char c = prefabName[i];
 
             if ( i > 0 && std::isupper(static_cast<unsigned char>(c)) && std::islower(static_cast<unsigned char>(prefabName[i - 1])))

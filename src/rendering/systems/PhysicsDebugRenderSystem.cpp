@@ -5,6 +5,7 @@
 #include <entt/entt.hpp>
 
 #include "ECS/components/Transform.h"
+#include "rendering/core/RenderStates.h"
 
 namespace {
     struct Palette {
@@ -23,47 +24,47 @@ PhysicsDebugRenderSystem::PhysicsDebugRenderSystem() {
     SetupBuffers();
 }
 
-void PhysicsDebugRenderSystem::Update(ECSWorld &ecs, ShaderManager &shaderManager,
-                                      const std::string &shaderName) const {
+void PhysicsDebugRenderSystem::Update(FrameContext &ctx, ShaderManager &shaderManager,
+        const std::string &shaderName) const {
     if (!m_enabled) return;
 
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    glDisable(GL_CULL_FACE);
+    RenderStates::Get().SetBlendState(BlendType::BLEND_ALPHA);
     glEnable(GL_PROGRAM_POINT_SIZE);
 
     shaderManager.Bind(shaderName);
     shaderManager.SetFloat(shaderName, "pointSize", pointPx);
 
-    ecs.Each<c_Transform, c_Collider>(
-        [&](entt::entity, const c_Transform &t, const c_Collider &c) {
-            DebugMesh mesh;
+    // some modern c++ shit
+    // c - collider component
+    // t - transform component
+    for (auto &[c, t] : *ctx.colliderDatas) {
+        DebugMesh mesh;
 
-            if (std::holds_alternative<Sphere>(c.shape))
-                BuildSphereMesh(std::get<Sphere>(c.shape), t.position, mesh);
-            else if (std::holds_alternative<ConvexHull>(c.shape))
-                BuildHullMesh(std::get<ConvexHull>(c.shape), t.position, t.rotation, t.scale, mesh);
-            else
-                return;
+        if (std::holds_alternative<Sphere>(c.shape))
+            BuildSphereMesh(std::get<Sphere>(c.shape), t.position, mesh);
+        else if (std::holds_alternative<ConvexHull>(c.shape))
+            BuildHullMesh(std::get<ConvexHull>(c.shape), t.position, t.rotation, t.scale, mesh);
+        else
+            return;
 
-            const auto &[fill, edge, vertex] = c.isTrigger ? triggerPalette : solidPalette;
+        const auto &[fill, edge, vertex] = c.isTrigger ? triggerPalette : solidPalette;
 
-            glDepthMask(GL_FALSE);
-            shaderManager.SetInt(shaderName, "roundPoint", 0);
-            shaderManager.SetVec3(shaderName, "color", fill);
-            shaderManager.SetFloat(shaderName, "alpha", fillAlpha);
-            Draw(GL_TRIANGLES, mesh.tris);
-            glDepthMask(GL_TRUE);
+        glDepthMask(GL_FALSE);
+        shaderManager.SetInt(shaderName, "roundPoint", 0);
+        shaderManager.SetVec3(shaderName, "color", fill);
+        shaderManager.SetFloat(shaderName, "alpha", fillAlpha);
+        Draw(GL_TRIANGLES, mesh.tris);
+        glDepthMask(GL_TRUE);
 
-            shaderManager.SetVec3(shaderName, "color", edge);
-            shaderManager.SetFloat(shaderName, "alpha", edgeAlpha);
-            Draw(GL_LINES, mesh.lines);
+        shaderManager.SetVec3(shaderName, "color", edge);
+        shaderManager.SetFloat(shaderName, "alpha", edgeAlpha);
+        Draw(GL_LINES, mesh.lines);
 
-            shaderManager.SetInt(shaderName, "roundPoint", 1);
-            shaderManager.SetVec3(shaderName, "color", vertex);
-            shaderManager.SetFloat(shaderName, "alpha", 1.0f);
-            Draw(GL_POINTS, mesh.points);
-        });
+        shaderManager.SetInt(shaderName, "roundPoint", 1);
+        shaderManager.SetVec3(shaderName, "color", vertex);
+        shaderManager.SetFloat(shaderName, "alpha", 1.0f);
+        Draw(GL_POINTS, mesh.points);
+    }
 
     shaderManager.Unbind();
 }
@@ -166,7 +167,8 @@ std::vector<glm::vec3> PhysicsDebugRenderSystem::BuildLines(const AABB &aabb, co
     return pts;
 }
 
-std::vector<glm::vec3> PhysicsDebugRenderSystem::BuildSphereLines(const Sphere &sphere, const glm::vec3 &pos, const int segments) {
+std::vector<glm::vec3> PhysicsDebugRenderSystem::BuildSphereLines(const Sphere &sphere, const glm::vec3 &pos,
+        const int segments) {
     std::vector<glm::vec3> pts;
     const float r = sphere.m_radius + 0.05f;
 

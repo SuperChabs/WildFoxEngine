@@ -4,8 +4,8 @@
 
 #include <glad/glad.h>
 
+#include "rendering/PassContext.h"
 #include "resource/shader/ShaderManager.h"
-#include "PassContext.h"
 
 class RenderPass {
 protected:
@@ -21,7 +21,6 @@ public:
 
     virtual void Setup() = 0;
     virtual void Execute(FrameContext &ctx) = 0;
-    virtual void Cleanup() = 0;
 
     static void BindTarget(const GLuint fbo, const int width, const int height) {
         glBindFramebuffer(GL_FRAMEBUFFER, fbo);

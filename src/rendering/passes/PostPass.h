@@ -61,16 +61,12 @@ class PostPass : public RenderPass {
 public:
     static constexpr int MAX_PALETTE = 16;
 
-    /**
-     * @brief Default constructor.
-     */
     explicit PostPass(ShaderManager *sm);
 
     ~PostPass() override;
 
     void Setup() override;
     void Execute(FrameContext &ctx) override;
-    void Cleanup() override;
 
     void SetStyle(DitherStyle style) { m_settings = MakePreset(style); }
 

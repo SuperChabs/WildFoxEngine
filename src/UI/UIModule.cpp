@@ -8,8 +8,8 @@
 #include "rendering/RenderingModule.h"
 #include "scene/SceneModule.h"
 
-UIModule::UIModule(ECSWorld *ecs, SceneManager *sceneManager, ModuleManager *mm, GLFWwindow *window)
-    : ecs(ecs), mm(mm), window(window), m_sceneManager(sceneManager) {
+UIModule::UIModule(ECSWorld *ecs, ModuleManager *mm, GLFWwindow *window)
+    : ecs(ecs), mm(mm), window(window) {
     if (!ecs) Logger::Log(LogLevel::ERROR, "UIModule: ecs is null!");
 }
 
@@ -22,7 +22,6 @@ bool UIModule::OnInitialize() {
         }
 
         m_debugOverlay          = std::make_unique<DebugOverlay>();
-        m_physicsDebugSystem    = std::make_unique<PhysicsDebugRenderSystem>();
         m_editorCamera          = std::make_unique<EditorCamera>();
 
         auto &input        = *mm->GetModule<CoreModule>()->GetInput();
@@ -37,7 +36,7 @@ bool UIModule::OnInitialize() {
     }
 }
 
-void UIModule::Update(float deltaTime) {
+void UIModule::Update(float /*deltaTime*/) {
     const auto &renderer        = mm->GetModule<RenderingModule>()->GetRenderer();
     const auto &shaderManager   = mm->GetModule<ResourceModule>()->GetShaderManager();
     const auto &matManager      = mm->GetModule<ResourceModule>()->GetMaterialManager();
@@ -57,12 +56,8 @@ void UIModule::Update(float deltaTime) {
             .nearZ      = m_editorCamera->camera.nearPlane
         };
 
-        renderer->Render(editorCamera, static_cast<int>(sceneViewportSize.x), static_cast<int>(sceneViewportSize.y));
+        renderer->Render(editorCamera, static_cast<int>(sceneViewportSize.x), static_cast<int>(sceneViewportSize.y), true);
         renderer->EndFrame();
-
-        m_physicsDebugSystem->Update(*ecs, *shaderManager, "aabbDebug");
-
-        renderer->GetIcon()->Update(*ecs, *shaderManager, "icon", editorCamera.view);
 
         sceneFB->Unbind();
     }
@@ -70,7 +65,7 @@ void UIModule::Update(float deltaTime) {
     m_cameraController->Update(m_debugOverlay->IsGraphicsViewportHovered());
 
     m_imGuiManager->BeginFrame();
-    m_debugOverlay->Render(ecs, matManager, serializer, *m_editorCamera, physicsModule, m_physicsDebugSystem.get());
+    m_debugOverlay->Render(ecs, matManager, serializer, *m_editorCamera, physicsModule);
     m_imGuiManager->EndFrame();
 }
 

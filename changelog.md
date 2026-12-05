@@ -208,3 +208,13 @@ long time no see. im in 11th Grade now and it seems not so difficult as i expect
 - add UBO for camera and lights
 - refractor renderer for collecting all frame data once per frame
 - delete unnecessary systems
+
+### v0.11.1
+##### 05.12.2026
+- add `RenderControlPanel`
+- add render settings
+- add `DebugPass`
+- some render clean up
+- delete `GLContext` and `GLStateGuard`
+- add `RenderStates`
+- in general upgraded render performance and code readable 

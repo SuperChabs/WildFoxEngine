@@ -1,16 +1,16 @@
 #pragma once
 
-#include <unordered_map>
 #include <vector>
 
 #include <glm/glm.hpp>
 #include <entt/entt.hpp>
 #include <glad/glad.h>
 
-#include <rendering/core/UniformBufferObject.h>
-
+#include "ECS/components/Icon.h"
 #include "ECS/components/Light.h"
+#include "ECS/components/Physics.h"
 #include "ECS/components/Rendering.h"
+#include "rendering/core/UniformBufferObject.h"
 
 struct ShadowOutputs {
     std::vector<glm::mat4> *lightMatrices = nullptr;
@@ -19,6 +19,16 @@ struct ShadowOutputs {
     GLuint cubeArray = 0;
 
     float pointFarPlane = 100.0f;
+};
+
+struct IconData {
+    c_Icon      icon{};
+    c_Transform transform{};
+};
+
+struct ColliderData {
+    c_Collider  collider{};
+    c_Transform transform{};
 };
 
 struct ObjectData {
@@ -38,9 +48,17 @@ struct LightData {
     int16_t shadowIndex = -1;
 };
 
+struct RenderDebugSettings {
+    bool enableWireframe          = false;
+    bool enablePostProcess        = false;
+    bool enableDebugPhysicsRender = false;
+};
+
 struct FrameContext {
-    std::vector<ObjectData> *objectDatas = nullptr;
-    std::vector<LightData>  *lightDatas = nullptr;
+    std::vector<ObjectData>   *objectDatas   = nullptr;
+    std::vector<LightData>    *lightDatas    = nullptr;
+    std::vector<IconData>     *iconDatas     = nullptr;
+    std::vector<ColliderData> *colliderDatas = nullptr;
 
     ShadowOutputs shadows;
 
@@ -48,8 +66,10 @@ struct FrameContext {
     glm::mat4 projection{};
     glm::vec3 cameraPos{};
 
-    UniformBufferObject *gpuLightUBO = nullptr;
+    UniformBufferObject *gpuLightUBO  = nullptr;
     UniformBufferObject *gpuCameraUBO = nullptr;
+
+    RenderDebugSettings *settings = nullptr;
 
     GLuint targetFBO  = 0;
     GLuint sceneFBO   = 0;

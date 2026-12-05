@@ -7,21 +7,8 @@ Skybox::Skybox(const GLuint cubeMapTex, std::string shaderName)
     SetupSkybox();
 }
 
-void Skybox::Render(ShaderManager &shaderManager) const {
-    glDepthFunc(GL_LEQUAL);
-    shaderManager.Bind(shaderName);
-
-    skyboxVAO->Bind();
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_CUBE_MAP, cubeMapTexture);
-    glDrawArrays(GL_TRIANGLES, 0, 36);
-    skyboxVAO->Unbind();
-
-    glDepthFunc(GL_LESS);
-}
-
 void Skybox::SetupSkybox() {
-    float skyboxVertices[] =
+    constexpr float skyboxVertices[] =
     {
         -1.0f, 1.0f, -1.0f,
         -1.0f, -1.0f, -1.0f,

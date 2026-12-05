@@ -32,7 +32,7 @@ ShaderSource ShaderLoader::LoadShader(const std::string &vs, const std::string &
     if (!gs.empty()) {
         source =
         {
-            .vertex = FileToString(vs),
+            .vertex   = FileToString(vs),
             .fragment = FileToString(fs),
             .geometry = FileToString(gs)
         };

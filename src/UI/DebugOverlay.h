@@ -12,17 +12,18 @@
 #include "rendering/core/Framebuffer.h"
 #include "UI/EditorCamera.h"
 
-#include "UI/panels/TagPanel.h"
-#include "UI/panels/TransformPanel.h"
-#include "UI/panels/MaterialPanel.h"
-#include "UI/panels/LightPanel.h"
-#include "UI/panels/CameraPanel.h"
-#include "UI/panels/ScriptPanel.h"
-#include "UI/panels/AudioPanel.h"
-#include "UI/panels/IconPanel.h"
-#include "UI/panels/RigidBodyPanel.h"
-#include "UI/panels/ColliderPanel.h"
-#include "UI/panels/PhysicsControlPanel.h"
+#include "panels/componentPanels/IconPanel.h"
+#include "panels/componentPanels/LightPanel.h"
+#include "panels/componentPanels/MaterialPanel.h"
+#include "panels/componentPanels/ScriptPanel.h"
+#include "panels/componentPanels/AudioPanel.h"
+#include "panels/componentPanels/CameraPanel.h"
+#include "panels/componentPanels/ColliderPanel.h"
+#include "panels/componentPanels/RigidBodyPanel.h"
+#include "panels/componentPanels/TagPanel.h"
+#include "panels/componentPanels/TransformPanel.h"
+#include "panels/controlPanels/PhysicsControlPanel.h"
+#include "panels/controlPanels/RenderControlPanel.h"
 
 #include "UI/windows/EditorViewportWindow.h"
 #include "UI/windows/GameViewportWindow.h"
@@ -32,30 +33,30 @@
 class DebugOverlay {
     entt::entity m_selected = entt::null;
 
-    char m_scenePathBuf[512] = "scene.json";
+    char m_scenePathBuf[512]  = "scene.json";
     char m_scriptPathBuf[256] = "assets/scripts/script.as";
     char m_entityNameBuf[128] = "New Entity";
 
     char m_modelPath[512]{};
 
-    bool m_showOpenModelDialog = false;
+    bool m_showOpenModelDialog   = false;
     bool m_showOpenPrefabsDialog = false;
-    bool m_vsync = true;
+    bool m_vsync                 = true;
 
-    AudioPanel audioPanel;
-    TagPanel tagPanel;
-    TransformPanel transformPanel;
-    MaterialPanel materialPanel;
-    LightPanel lightPanel;
-    CameraPanel cameraPanel;
-    ScriptPanel scriptPanel;
-    IconPanel iconPanel;
-    RigidBodyPanel rigidPanel;
-    ColliderPanel colliderPanel;
+    AudioPanel          audioPanel;
+    TagPanel            tagPanel;
+    TransformPanel      transformPanel;
+    MaterialPanel       materialPanel;
+    LightPanel          lightPanel;
+    CameraPanel         cameraPanel;
+    ScriptPanel         scriptPanel;
+    IconPanel           iconPanel;
+    RigidBodyPanel      rigidPanel;
+    ColliderPanel       colliderPanel;
     PhysicsControlPanel physicsControlPanel;
 
     EditorViewportWindow editorViewportWindow;
-    GameViewportWindow gameViewportWindow;
+    GameViewportWindow   gameViewportWindow;
 
     std::unique_ptr<Framebuffer> editorFramebuffer;
     std::unique_ptr<Framebuffer> gameFramebuffer;
@@ -78,7 +79,7 @@ public:
     DebugOverlay();
 
     void Render(ECSWorld *ecs, MaterialManager *materialManager, SceneSerializer *ss, EditorCamera &editorCamera,
-        PhysicsModule *physicsModule, PhysicsDebugRenderSystem *physicsDebug);
+        PhysicsModule *physicsModule);
 
     [[nodiscard]] ImVec2 GetGraphicsViewportSize() const { return editorViewportWindow.GetViewportSize(); }
     [[nodiscard]] ImVec2 GetGraphicsViewportPose() const { return editorViewportWindow.GetViewportPos(); }

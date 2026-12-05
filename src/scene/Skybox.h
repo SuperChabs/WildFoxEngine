@@ -4,7 +4,6 @@
 #include <memory>
 
 #include <glad/glad.h>
-#include <glm/glm.hpp>
 
 #include "rendering/core/VertexBuffer.h"
 #include "rendering/core/VertexArray.h"
@@ -22,8 +21,6 @@ class Skybox {
 
 public:
     Skybox(GLuint cubeMapTex, std::string shaderName);
-
-    void Render(ShaderManager &shaderManager) const;
 
     void SetShader(const std::string &newShaderName) { shaderName = newShaderName; }
     void SetCubeMapTexture(const GLuint newCubeMap)  { cubeMapTexture = newCubeMap; }

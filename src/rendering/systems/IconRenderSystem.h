@@ -6,20 +6,21 @@
 #include <glm/glm.hpp>
 
 #include "ECS/World.h"
-#include "resource/shader/ShaderManager.h"
-#include "resource/texture/TextureManager.h"
+#include "rendering/PassContext.h"
 #include "rendering/core/VertexArray.h"
 #include "rendering/core/VertexBuffer.h"
+#include "resource/shader/ShaderManager.h"
+#include "resource/texture/TextureManager.h"
 
 class IconRenderSystem {
-    std::unique_ptr<VertexArray> quadVAO;
-    std::unique_ptr<VertexBuffer> quadVBO;
-    TextureManager *textureManager;
+    std::unique_ptr<VertexArray>  m_quadVAO;
+    std::unique_ptr<VertexBuffer> m_quadVBO;
+    TextureManager               *m_textureManager;
 
 public:
     explicit IconRenderSystem(TextureManager *tm);
 
-    void Update(ECSWorld &world, ShaderManager &shaderManager, const std::string &shaderName, const glm::mat4 &view) const;
+    void Update(FrameContext &ctx, ShaderManager &shaderManager, const std::string &shaderName) const;
 
 private:
     void SetupQuad();

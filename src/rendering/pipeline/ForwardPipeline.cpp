@@ -1,26 +1,28 @@
 #include "ForwardPipeline.h"
 
-#include "rendering/passes/SkyboxPass.h"
-#include "rendering/passes/UIPass.h"
 #include "core/logging/Logger.h"
+#include "rendering/passes/DebugPass.h"
 #include "rendering/passes/GeometryPass.h"
 #include "rendering/passes/PostPass.h"
 #include "rendering/passes/ShadowPass.h"
+#include "rendering/passes/SkyboxPass.h"
+#include "rendering/passes/UIPass.h"
 
-ForwardPipeline::ForwardPipeline(ShaderManager *sm, ECSWorld *w, const GLuint skyVAO, const GLuint cubeMap)
-    : RenderPipeline("ForwardPipeline", sm, w), m_world(w), m_skyboxVAO(skyVAO), m_cubeMapTexture(cubeMap) {
+ForwardPipeline::ForwardPipeline(ShaderManager *sm, TextureManager *tm, ECSWorld *world,
+        const GLuint skyVAO, const GLuint cubeMap)
+    : RenderPipeline("ForwardPipeline", sm, tm, world), m_skyboxVAO(skyVAO), m_cubeMapTexture(cubeMap) {
 }
 
 void ForwardPipeline::Initialize() {
     Logger::Log(LogLevel::INFO, "Initializing Forward Rendering Pipeline");
 
     // --- ShadowPass ---
-    auto shadowPass = std::make_unique<ShadowPass>(m_shaderManager, m_world);
+    auto shadowPass = std::make_unique<ShadowPass>(m_shaderManager);
     AddPass(std::move(shadowPass));
     Logger::Log(LogLevel::DEBUG, "ShadowPass created");
 
     // --- GeometryPass ---
-    auto geometryPass = std::make_unique<GeometryPass>(m_shaderManager, m_world);
+    auto geometryPass = std::make_unique<GeometryPass>(m_shaderManager);
     AddPass(std::move(geometryPass));
     Logger::Log(LogLevel::DEBUG, "GeometryPass created");
 
@@ -38,6 +40,11 @@ void ForwardPipeline::Initialize() {
     auto postPass = std::make_unique<PostPass>(m_shaderManager);
     AddPass(std::move(postPass));
     Logger::Log(LogLevel::DEBUG, "PostPass created");
+
+    // --- DebugPass ---
+    auto debugPass = std::make_unique<DebugPass>(m_textureManager, m_shaderManager);
+    AddPass(std::move(debugPass));
+    Logger::Log(LogLevel::DEBUG, "DebugPass created");
 
     Logger::Log(LogLevel::INFO, "Forward pipeline initialized with " + std::to_string(GetPassCount()) + " passes");
 }

@@ -466,6 +466,8 @@ if(WIN32)
     )
 endif()
 
+# target_compile_options(WildFoxEngine PRIVATE -Wall -Wextra)
+
 # ---------- Assets ----------
 # The old setup ran copy_directory after EVERY build (full copy + relink-like
 # cost). Now the assets are linked once at configure time, or copied

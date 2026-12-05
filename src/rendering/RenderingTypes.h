@@ -8,6 +8,7 @@ struct RendererConfig {
     bool enableCullFace = true;
     bool enableMultisampling = true;
     bool enableWireframe = false;
+    bool enableEditorPostProcess = true;
     glm::vec4 clearColor = glm::vec4(0.1f, 0.1f, 0.1f, 1.0f);
 
     int shadowMapSize = 2048;

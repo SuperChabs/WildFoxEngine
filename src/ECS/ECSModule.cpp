@@ -16,8 +16,8 @@ bool ECSModule::OnInitialize() {
         return false;
     }
 }
+void ECSModule::Update(float) {
 
-void ECSModule::Update(float deltaTime) {
 }
 
 void ECSModule::Shutdown() {

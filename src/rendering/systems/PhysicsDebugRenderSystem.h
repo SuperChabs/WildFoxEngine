@@ -6,6 +6,7 @@
 
 #include "ECS/World.h"
 #include "ECS/components/Physics.h"
+#include "rendering/PassContext.h"
 #include "rendering/core/VertexArray.h"
 #include "rendering/core/VertexBuffer.h"
 #include "resource/shader/ShaderManager.h"
@@ -19,7 +20,7 @@ public:
 
     PhysicsDebugRenderSystem();
 
-    void Update(ECSWorld &ecs, ShaderManager &shaderManager, const std::string &shaderName) const;
+    void Update(FrameContext &ctx, ShaderManager &shaderManager, const std::string &shaderName) const;
 
     struct DebugMesh {
         std::vector<glm::vec3> tris, lines, points;

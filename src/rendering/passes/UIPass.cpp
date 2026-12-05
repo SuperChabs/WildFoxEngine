@@ -1,17 +1,15 @@
 #include "UIPass.h"
-#include <string>
-#include "core/CommandManager.h"
 
-UIPass::UIPass( ShaderManager *sm)
+#include "rendering/core/RenderStates.h"
+
+UIPass::UIPass(ShaderManager *sm)
     : RenderPass("UIPass", sm) {
 }
 
 void UIPass::Setup() {
-    glEnable(GL_DEPTH_TEST);
-    glDepthFunc(GL_LESS);
-    glDepthMask(GL_FALSE);
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    RenderStates::Get().SetDepthState(DepthType::DEPTH_READ_ONLY);
+    RenderStates::Get().SetRasterState(RasterType::RASTER_DEFAULT);
+    RenderStates::Get().SetBlendState(BlendType::BLEND_ALPHA);
 }
 
 void UIPass::Execute(FrameContext &ctx) {
@@ -20,12 +18,4 @@ void UIPass::Execute(FrameContext &ctx) {
     Setup();
 
     BindTarget(ctx.sceneFBO, ctx.width, ctx.height);
-
-    Cleanup();
-}
-
-void UIPass::Cleanup() {
-    glDepthMask(GL_TRUE);
-    glEnable(GL_DEPTH_TEST);
-    glDisable(GL_BLEND);
 }

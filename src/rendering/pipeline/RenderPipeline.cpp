@@ -3,13 +3,12 @@
 #include <glm/glm.hpp>
 #include <utility>
 
-#include "ECS/components/Camera.h"
 #include "core/logging/Logger.h"
 #include "rendering/GpuData.h"
-#include "rendering/passes/PassContext.h"
+#include "rendering/core/RenderStates.h"
 
-RenderPipeline::RenderPipeline(std::string n, ShaderManager *sm, ECSWorld *world) :
-        m_world(world), m_shaderManager(sm), m_name(std::move(n)) {
+RenderPipeline::RenderPipeline(std::string n, ShaderManager *sm,TextureManager *tm,  ECSWorld *world) :
+        m_world(world), m_shaderManager(sm), m_textureManager(tm), m_name(std::move(n)) {
     Logger::Log(LogLevel::DEBUG, "RenderPipeline '" + m_name + "' constructed");
 
     // init LightUBO, reserve memory and bind
@@ -27,12 +26,16 @@ RenderPipeline::RenderPipeline(std::string n, ShaderManager *sm, ECSWorld *world
 
 }
 
-void RenderPipeline::Execute(const GpuCamera &camera, int width, int height) {
+void RenderPipeline::Execute(const GpuCamera &camera, int width, int height, RenderDebugSettings *settings) {
+    // clear datas
+    m_objectDatas.clear();
+    m_lightDatas.clear();
+    m_iconDatas.clear();
+    m_colliderDatas.clear();
+
     // -------------------------
     // Get data from all objects
     // -------------------------
-    std::vector<ObjectData> objectDatas;
-
     m_world->Each<c_Mesh, c_Material, c_Visibility, c_Transform>(
     [&](const entt::entity e, const c_Mesh &mesh, const c_Material &mat, const c_Visibility &vis, const c_Transform &t) {
         if (!vis.isActive || !vis.visible) return;
@@ -44,14 +47,12 @@ void RenderPipeline::Execute(const GpuCamera &camera, int width, int height) {
         data.visibility = vis;
         data.model      = m_world->GetGlobalTransform(e);
 
-        objectDatas.push_back(data);
+        m_objectDatas.push_back(data);
     });
 
     // -------------------------------
     // Get data from all light sources
     // -------------------------------
-    std::vector<LightData> lightData;
-
     int8_t lightIdx     = 0;
     int8_t dirSpotCount = 0;
     int8_t pointCount   = 0;
@@ -69,36 +70,61 @@ void RenderPipeline::Execute(const GpuCamera &camera, int width, int height) {
         if (light.castShadows && light.type != LightType::NONE) {
             if (light.type == LightType::POINT && pointCount < MAX_POINT_LIGHTS) {
                data.shadowIndex = pointCount;
-
-               Logger::Log(LogLevel::DEBUG, "Light type: ’Point’, shadowIdx: " + std::to_string(pointCount));
-
                pointCount++;
             }
             else if (light.type != LightType::POINT && dirSpotCount < MAX_DIR_SPOT_LIGHTS) {
                data.shadowIndex = dirSpotCount;
-
-               Logger::Log(LogLevel::DEBUG, "Light type: ’Dir/Spot’, shadowIdx: " + std::to_string(dirSpotCount));
-
                dirSpotCount++;
             }
         }
 
-        lightData.push_back(data);
+        m_lightDatas.push_back(data);
 
         lightIdx++;
     });
-
     m_gpuCameraUBO->SetBufferData(0, &camera);
 
-    GLint target = 0;
-    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &target);
+    // -----------------------
+    // Get data from all icons
+    // -----------------------
+    m_world->Each<c_Icon, c_Transform, c_Visibility>(
+    [&](const entt::entity, const c_Icon &i, const c_Transform &t, const c_Visibility &v) {
+        if (!v.isActive || !v.visible) return;
+
+        IconData data{};
+
+        data.transform = t;
+        data.icon      = i;
+
+        m_iconDatas.push_back(data);
+    });
+
+    // ---------------------------
+    // Get data from all colliders
+    // ---------------------------
+    if (settings->enableDebugPhysicsRender)
+        m_world->Each<c_Collider, c_Transform>(
+        [&](const entt::entity, const c_Collider &c, const c_Transform &t) {
+
+            ColliderData data{};
+
+            data.transform = t;
+            data.collider  = c;
+
+            m_colliderDatas.push_back(data);
+        });
 
     // -----------------------
     // Fill the frames context
     // -----------------------
+    GLint target = 0;
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &target);
+
     auto ctx = FrameContext{
-        .objectDatas  = &objectDatas,
-        .lightDatas   = &lightData,
+        .objectDatas   = &m_objectDatas,
+        .lightDatas    = &m_lightDatas,
+        .iconDatas     = &m_iconDatas,
+        .colliderDatas = &m_colliderDatas,
 
         .view         = camera.view,
         .projection   = camera.projection,
@@ -106,10 +132,13 @@ void RenderPipeline::Execute(const GpuCamera &camera, int width, int height) {
 
         .gpuLightUBO  = m_gpuLightUBO.get(),
         .gpuCameraUBO = m_gpuCameraUBO.get(),
+
+        .settings     = settings,
+
         .targetFBO    = (GLuint)target,
 
         .width        = width,
-        .height       = height
+        .height       = height,
     };
 
     if (!m_sceneFBO) m_sceneFBO = std::make_unique<Framebuffer>(width, height);
@@ -125,6 +154,9 @@ void RenderPipeline::Execute(const GpuCamera &camera, int width, int height) {
     glBindFramebuffer(GL_FRAMEBUFFER, ctx.sceneFBO);
     glViewport(0, 0, width, height);
     glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
+
+    RenderStates::Get().ForceAll(); // resets all render settings
+
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
     // -----------------------

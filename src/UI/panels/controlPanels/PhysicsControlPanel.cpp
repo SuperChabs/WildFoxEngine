@@ -3,9 +3,10 @@
 #include <imgui.h>
 
 #include "ECS/components/Metadata.h"
+#include "core/CommandManager.h"
 #include "physics/dynamics/BodyTransform.h"
 
-void PhysicsControlPanel::Render(ECSWorld *world, PhysicsModule *physicsModule, PhysicsDebugRenderSystem *debugSystem) {
+void PhysicsControlPanel::Render(ECSWorld *world, PhysicsModule *physicsModule) {
     if (!physicsModule) return;
 
     Physics *physics = physicsModule->GetPhysics();
@@ -53,8 +54,9 @@ void PhysicsControlPanel::Render(ECSWorld *world, PhysicsModule *physicsModule, 
     ImGui::Spacing();
 
     // --- Debug draw ---
-    if (debugSystem)
-        ImGui::Checkbox("Draw Colliders", &debugSystem->m_enabled);
+    static bool drawDebug = false;
+    if (ImGui::Checkbox("Draw Colliders", &drawDebug))
+        CommandManager::ExecuteCommand("setDebugPhysicsRender", {drawDebug});
 
     // --- Joint ---
     if (ImGui::Button("Create Joint")) {

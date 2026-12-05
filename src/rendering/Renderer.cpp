@@ -2,131 +2,112 @@
 
 #include <string>
 
-#include "rendering/pipeline/PipelineBuilder.h"
-#include "rendering/pipeline/ForwardPipeline.h"
-#include "core/logging/Logger.h"
 #include "core/CommandManager.h"
+#include "core/RenderStates.h"
+#include "core/logging/Logger.h"
+#include "rendering/pipeline/ForwardPipeline.h"
+#include "rendering/pipeline/PipelineBuilder.h"
 
-Renderer::Renderer(ShaderManager *sm, ECSWorld *w, TextureManager *tm)
-    : shaderManager(sm)
-      , world(w) {
-    if (!shaderManager)
+namespace {
+    auto gameSettings = RenderDebugSettings{
+        .enableWireframe = false,
+        .enablePostProcess = true,
+        .enableDebugPhysicsRender = false
+    };
+}
+
+Renderer::Renderer(ShaderManager *sm, ECSWorld *w, TextureManager *tm) : m_shaderManager(sm), m_world(w) {
+    if (!m_shaderManager)
         Logger::Log(LogLevel::ERROR, "Renderer: shaderManager is null!");
-    if (!world)
+    if (!m_world)
         Logger::Log(LogLevel::ERROR, "Renderer: world is null!");
 
-    context = std::make_unique<GLContext>();
-    m_icon = std::make_unique<IconRenderSystem>(tm);
+
+    CommandManager::RegisterCommand("setWireframe", [this](const CommandArgs &args) {
+        const bool *enabled = GetArg<bool>(args, 0, "setWireframe");
+        if (!enabled) return;
+
+        m_debugSettings.enableWireframe = *enabled;
+    });
+
+    CommandManager::RegisterCommand("setEditorPostProcess", [this](const CommandArgs &args) {
+        const bool *enabled = GetArg<bool>(args, 0, "setEditorPostProcess");
+        if (!enabled) return;
+
+        m_debugSettings.enablePostProcess = *enabled;
+    });
+
+    CommandManager::RegisterCommand("setDebugPhysicsRender", [this](const CommandArgs &args) {
+        const bool *enabled = GetArg<bool>(args, 0, "setDebugPhysicsRender");
+        if (!enabled) return;
+
+        m_debugSettings.enableDebugPhysicsRender = *enabled;
+    });
 }
 
 Renderer::~Renderer() {
     Shutdown();
 }
 
-bool Renderer::Initialize(GLuint skyboxVAO, GLuint cubemapTexture) {
-    if (initialized) return true;
+bool Renderer::Initialize(const GLuint skyboxVAO, const GLuint cubeMapTexture) {
+    if (m_initialized) return true;
 
-    ApplySettings();
+    // sets default render settings
+    RenderStates::Get().ForceAll();
 
     PipelineBuilder builder;
-    pipeline = builder
-            .SetContext(context.get())
-            .SetShaderManager(shaderManager)
-            .SetWorld(world)
-            .SetSkybox(skyboxVAO, cubemapTexture)
+    m_forwardRenderPipeline = builder
+            .SetShaderManager(m_shaderManager)
+            .SetWorld(m_world)
+            .SetSkybox(skyboxVAO, cubeMapTexture)
             .SetType(PipelineType::FORWARD)
             .Build();
 
-    if (!pipeline) {
+    if (!m_forwardRenderPipeline) {
         Logger::Log(LogLevel::ERROR, "Failed to build render pipeline");
         return false;
     }
 
     lastFPSUpdate = Clock::now();
-    initialized = true;
+    m_initialized = true;
     Logger::Log(LogLevel::INFO, "Renderer initialized successfully");
     return true;
 }
 
 void Renderer::BeginFrame() {
-    if (!initialized) return;
+    if (!m_initialized) return;
 
     frameStart = Clock::now();
-    context->ResetStats();
-    stats.Reset();
 
-    context->ClearColor(
-        config.clearColor.x, config.clearColor.y,
-        config.clearColor.z, config.clearColor.w);
-    context->Clear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 }
 
-void Renderer::Render(const GpuCamera &camera, int width, int height) {
-    if (!initialized || !pipeline) return;
-    pipeline->Execute(camera, width, height);
+void Renderer::Render(const GpuCamera &camera, const int width, const int height, const bool editorView) {
+    if (!m_initialized || !m_forwardRenderPipeline) return;
+
+
+    m_forwardRenderPipeline->Execute(camera, width, height, editorView ? &m_debugSettings : &gameSettings);
 }
 
 void Renderer::EndFrame() {
-    if (!initialized) return;
+    if (!m_initialized) return;
 
-    auto now = Clock::now();
-    auto duration = std::chrono::duration_cast<std::chrono::microseconds>(now - frameStart);
-    stats.frameTime = duration.count() / 1000.0f;
+    const auto now = Clock::now();
 
     frameCount++;
     fpsFrameCount++;
 
     auto fpsDuration = std::chrono::duration_cast<std::chrono::milliseconds>(now - lastFPSUpdate);
     if (fpsDuration.count() >= 1000) {
-        stats.fps = fpsFrameCount / (fpsDuration.count() / 1000.0f);
         fpsFrameCount = 0;
         lastFPSUpdate = now;
     }
-
-    const auto &cs = context->GetStats();
-    stats.drawCalls = cs.drawCalls;
-    stats.stateChanges = cs.stateChanges;
-    stats.vertexCount = cs.vertexCount;
-    stats.triangleCount = cs.triangleCount;
-
-    if (frameCount % 60 == 0) LogStats();
 }
 
 void Renderer::Shutdown() {
-    if (!initialized) return;
-    pipeline.reset();
-    m_icon.reset();
-    context.reset();
-    initialized = false;
+    if (!m_initialized) return;
+    m_forwardRenderPipeline.reset();
+    m_initialized = false;
     Logger::Log(LogLevel::INFO, "Renderer shutdown");
-}
-
-void Renderer::SetWireframe(bool enable) {
-    config.enableWireframe = enable;
-    glPolygonMode(GL_FRONT_AND_BACK, enable ? GL_LINE : GL_FILL);
-}
-
-void Renderer::SetEnableShadows(bool enable) {
-    config.enableShadows = enable;
-
-    if (!pipeline) return;
-
-    // TODO: rogsod
-
-    Logger::Log(LogLevel::INFO, std::string("Shadows ") + (enable ? "enabled" : "disabled"));
-}
-
-void Renderer::ApplySettings() {
-    if (config.enableDepthTest) context->SetDepthTest(true);
-    if (config.enableCullFace) context->SetCullFace(true);
-    if (config.enableMultisampling) glEnable(GL_MULTISAMPLE);
-    if (config.enableWireframe) glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
-}
-
-void Renderer::LogStats() const {
-    // Logger::Log(LogLevel::DEBUG,
-    //             "FPS: " + std::to_string(static_cast<int>(stats.fps)) +
-    //             " | Frame: " + std::to_string(stats.frameTime) + "ms" +
-    //             " | Draws: " + std::to_string(stats.drawCalls) +
-    //             " | Tris: " + std::to_string(stats.triangleCount));
 }

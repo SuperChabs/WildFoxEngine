@@ -11,6 +11,8 @@
 #include <algorithm>
 #include <string>
 
+#include "rendering/core/RenderStates.h"
+
 static constexpr int SCENE_COLOR_SLOT = 0;
 
 static glm::vec3 Hex(const unsigned int rgb) {
@@ -27,14 +29,23 @@ PostPass::~PostPass() {
 }
 
 void PostPass::Setup() {
-    glDisable(GL_DEPTH_TEST);
-    glDisable(GL_BLEND);
-    glDisable(GL_CULL_FACE);
-    glDepthMask(GL_FALSE);
+    RenderStates::Get().SetDepthState(DepthType::DEPTH_NONE);
+    RenderStates::Get().SetRasterState(RasterType::RASTER_NO_CULL);
+    RenderStates::Get().SetBlendState(BlendType::BLEND_OPAQUE);
 }
 
 void PostPass::Execute(FrameContext &ctx) {
     if (!m_enabled || ctx.sceneColor == 0) return;
+
+    if (!ctx.settings->enablePostProcess) {
+        glBlitNamedFramebuffer(ctx.sceneFBO, ctx.targetFBO,
+            0, 0, ctx.width, ctx.height,
+            0, 0, ctx.width, ctx.height,
+            GL_COLOR_BUFFER_BIT, GL_NEAREST);
+        BindTarget(ctx.targetFBO, ctx.width, ctx.height);
+        return;
+    }
+
     Setup();
 
     BindTarget(ctx.targetFBO, ctx.width, ctx.height);
@@ -75,13 +86,6 @@ void PostPass::Execute(FrameContext &ctx) {
 
     glBindTexture(GL_TEXTURE_2D, 0);
     m_shaderManager->Unbind();
-
-    Cleanup();
-}
-
-void PostPass::Cleanup() {
-    glDepthMask(GL_TRUE);
-    glEnable(GL_DEPTH_TEST);
 }
 
 DitherSettings PostPass::MakePreset(const DitherStyle style) {

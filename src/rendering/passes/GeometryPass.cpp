@@ -1,8 +1,11 @@
 #include "GeometryPass.h"
+
 #include <string>
+
 #include "ECS/components/Rendering.h"
 #include "core/CommandManager.h"
 #include "rendering/GpuData.h"
+#include "rendering/core/RenderStates.h"
 
 static constexpr int SHADOW_MAP_SLOT = 6;
 static constexpr int CUBE_SHADOW_MAP_SLOTS = 4;
@@ -12,17 +15,21 @@ GeometryPass::GeometryPass(ShaderManager *sm)
 }
 
 void GeometryPass::Setup() {
-    glDepthMask(GL_TRUE);
-    glEnable(GL_DEPTH_TEST);
-    glDepthFunc(GL_LESS);
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    glEnable(GL_CULL_FACE);
-    glCullFace(GL_BACK);
+    RenderStates::Get().SetDepthState(DepthType::DEPTH_DEFAULT);
+
+    if (m_enableWireframe)
+        RenderStates::Get().SetRasterState(RasterType::RASTER_WIREFRAME);
+    else
+        RenderStates::Get().SetRasterState(RasterType::RASTER_DEFAULT);
+
+    RenderStates::Get().SetBlendState(BlendType::BLEND_OPAQUE);
 }
 
 void GeometryPass::Execute(FrameContext &ctx) {
     if (!m_enabled) return;
+
+    EnableWireframe(ctx.settings->enableWireframe);
+
     Setup();
 
     BindTarget(ctx.sceneFBO, ctx.width, ctx.height);
@@ -54,6 +61,9 @@ void GeometryPass::Execute(FrameContext &ctx) {
     if (!shadowsEnabled)
         m_shaderManager->SetBool(shaderName, "shadowsEnabled", false);
 
+    // ----------------------------------
+    // Translating CpuLight into GpuLight
+    // ----------------------------------
     int lightIndex = 0;
     GpuDataLight gpuDataLight{};
     auto &gpuLights = gpuDataLight.lights;
@@ -77,9 +87,13 @@ void GeometryPass::Execute(FrameContext &ctx) {
 
     gpuDataLight.numLights = lightIndex;
 
+    // pass lights data into shader programs
     ctx.gpuLightUBO->SetBufferData(0, &gpuDataLight);
 
-    for (auto &objectData : *ctx.objectDatas) {
+    // ---------------
+    // Render geometry
+    // ---------------
+    for (const auto &objectData : *ctx.objectDatas) {
         const auto &vis   = objectData.visibility;
         const auto &mat   = objectData.material;
         const auto &mesh  = objectData.mesh;
@@ -102,13 +116,6 @@ void GeometryPass::Execute(FrameContext &ctx) {
 
     m_shaderManager->Unbind();
 
-    CleanupShadowBinding();
-}
-
-void GeometryPass::Cleanup() {
-}
-
-void GeometryPass::CleanupShadowBinding() {
     glActiveTexture(GL_TEXTURE0 + SHADOW_MAP_TEXTURE_SLOT);
     glBindTexture(GL_TEXTURE_2D_ARRAY, 0);
     glActiveTexture(GL_TEXTURE0 + CUBE_SHADOW_MAP_TEXTURE_SLOT);

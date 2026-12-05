@@ -37,17 +37,17 @@ class CodeEditor {
     char squiggleToolTip[128] = {};
     TextEditor::SquiggleStyle squiggleStyle = TextEditor::SquiggleStyle::wave;
 
-    bool demoTrieAutoComplete = false;
-    bool demoLspBridge = false;
+    // bool demoTrieAutoComplete = false;
+    // bool demoLspBridge = false;
     bool showWordAtMouse = false;
     bool showQualifiedIdentifierAtMouse = false;
     bool showDocPosAtMouse = false;
-    bool showLineMarkers = false;
-    bool showLineDecorator = false;
-    bool showCustomCaret = false;
-    bool showCustomLineNumbers = false;
-    bool showContextMenus = false;
-    bool enableUnicodeLineBreakAlgorithm = false;
+    // bool showLineMarkers = false;
+    // bool showLineDecorator = false;
+    // bool showCustomCaret = false;
+    // bool showCustomLineNumbers = false;
+    // bool showContextMenus = false;
+    // bool enableUnicodeLineBreakAlgorithm = false;
     bool showDebugInformation = false;
     bool showDebugWindow = false;
 
