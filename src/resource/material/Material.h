@@ -8,7 +8,6 @@
 #include "resource/shader/ShaderManager.h"
 
 class Material {
-private:
     std::string name;
     std::string type;
     std::vector<Texture> textures;

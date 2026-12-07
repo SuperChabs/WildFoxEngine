@@ -45,8 +45,9 @@ public:
         }
 
         if (offset >= m_byteSize) {
-            Logger::Log(LogLevel::ERROR, "Tried to set data of uniform buffer object at offset " + std::to_string(offset) +
-                ", but it's beyond buffer size " + std::to_string(m_byteSize) + ", will be ignored...");
+            Logger::Log(LogLevel::ERROR, "Tried to set data of uniform buffer object at offset " +
+                std::to_string(offset) + ", but it's beyond buffer size " + std::to_string(m_byteSize)
+                + ", will be ignored...");
             return;
         }
 

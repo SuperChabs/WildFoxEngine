@@ -16,23 +16,25 @@ UniformBufferObject::~UniformBufferObject() {
 
 void UniformBufferObject::CreateUBO(const size_t byteSize, const GLenum usageHint) {
     if (m_isBufferCreated) {
-        Logger::Log(LogLevel::ERROR, "This buffer is already created!. You need to delete it before re-creating it!");
+        Logger::Log(LogLevel::ERROR, "This UBO is already created!. You need to delete it before re-creating it!");
         return;
     }
 
     // generate buffer ID, bind it immediately and reserve space for it
     glGenBuffers(1, &m_bufferID);
     glBindBuffer(GL_UNIFORM_BUFFER, m_bufferID);
-    glBufferData(GL_UNIFORM_BUFFER, byteSize, nullptr, usageHint);
+    glBufferData(GL_UNIFORM_BUFFER, static_cast<GLsizeiptr>(byteSize), nullptr, usageHint);
 
     // mark that the buffer has been created and store its size
     m_isBufferCreated = true;
-    m_byteSize = byteSize;
+    m_byteSize        = byteSize;
 }
 
 void UniformBufferObject::DeleteUBO() {
-    if (!m_isBufferCreated)
+    if (!m_isBufferCreated){
+        Logger::Log(LogLevel::ERROR, "Cannot delete already deleted or not created UBO!");
         return;
+    }
 
     Logger::Log(LogLevel::INFO, "Deleting UBO with ID:" + std::to_string(m_bufferID));
     glDeleteBuffers(1, &m_bufferID);

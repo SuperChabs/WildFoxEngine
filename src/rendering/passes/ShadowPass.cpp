@@ -34,11 +34,10 @@ void ShadowPass::Execute(FrameContext &ctx) {
 
     auto renderSceneDepth = [&](const std::string &shaderName) {
         for (auto &objectData: *ctx.objectDatas) {
-            const auto &vis = objectData.visibility;
             const auto &mesh = objectData.mesh;
             const auto &model = objectData.model;
 
-            if (!vis.isActive || !vis.visible || !mesh.mesh)
+            if (!mesh.mesh)
                 continue;
 
             m_shaderManager->SetMat4(shaderName, "model", model);

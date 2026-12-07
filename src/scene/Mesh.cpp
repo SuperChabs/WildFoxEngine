@@ -10,41 +10,41 @@ Mesh::Mesh(MeshRenderer *rendererPtr, Material *materialPtr) {
     (void) materialPtr;
 }
 
-void Mesh::Draw(ShaderManager &shaderManager, const std::string &name) {
+void Mesh::Draw(ShaderManager &shaderManager, const std::string &name, const GLuint baseInstance) const {
     if (!meshRenderer) return;
 
     if (material) {
         material->Bind(shaderManager, name);
-        meshRenderer->Draw();
+        meshRenderer->Draw(baseInstance);
         material->Unbind();
     } else {
-        meshRenderer->Draw();
+        meshRenderer->Draw(baseInstance);
     }
 }
 
 void Mesh::Draw(ShaderManager &shaderManager, const std::string &name,
-                std::shared_ptr<Material> externalMaterial) {
+                const std::shared_ptr<Material> &externalMaterial,
+                const GLuint baseInstance) const {
     if (!meshRenderer) return;
 
     if (externalMaterial) {
         externalMaterial->Bind(shaderManager, name);
-        meshRenderer->Draw();
+        meshRenderer->Draw(baseInstance);
         externalMaterial->Unbind();
     } else if (material) {
         material->Bind(shaderManager, name);
-        meshRenderer->Draw();
+        meshRenderer->Draw(baseInstance);
         material->Unbind();
     } else {
         meshRenderer->Draw();
     }
 }
 
-void Mesh::DrawDepthOnly() {
+void Mesh::DrawDepthOnly() const {
     if (meshRenderer)
         meshRenderer->Draw();
 }
 
-// --- split_headers: auto-generated ---
 
 void Mesh::SetColor(const glm::vec3 &color) {
     if (!material) return;

@@ -3,17 +3,12 @@
 #include <memory>
 #include <chrono>
 
-#include <glm/glm.hpp>
 #include <glad/glad.h>
 
 #include "rendering/pipeline/RenderPipeline.h"
-#include "rendering/RenderingTypes.h"
 #include "resource/shader/ShaderManager.h"
 #include "resource/texture/TextureManager.h"
 #include "ECS/World.h"
-
-static constexpr int SHADOW_MAP_SLOT = 6;
-static constexpr int CUBE_SHADOW_MAP_SLOTS = 4;
 
 class Renderer {
     std::unique_ptr<RenderPipeline> m_forwardRenderPipeline;

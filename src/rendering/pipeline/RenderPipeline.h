@@ -8,6 +8,7 @@
 #include "rendering/GpuData.h"
 #include "rendering/PassContext.h"
 #include "rendering/core/Framebuffer.h"
+#include "rendering/core/ShaderStorageBufferObject.h"
 #include "rendering/core/UniformBufferObject.h"
 #include "rendering/passes/RenderPass.h"
 #include "resource/shader/ShaderManager.h"
@@ -16,20 +17,22 @@
 class RenderPipeline {
     std::vector<std::unique_ptr<RenderPass>> m_passes;
 
-    std::unique_ptr<Framebuffer>             m_sceneFBO;
-    std::unique_ptr<UniformBufferObject>     m_gpuLightUBO;
-    std::unique_ptr<UniformBufferObject>     m_gpuCameraUBO;
+    std::unique_ptr<Framebuffer>               m_sceneFBO;
+    std::unique_ptr<UniformBufferObject>       m_gpuLightUBO;
+    std::unique_ptr<UniformBufferObject>       m_gpuCameraUBO;
+    std::unique_ptr<ShaderStorageBufferObject> m_SSBO;
 
-    std::vector<ObjectData>   m_objectDatas{};
-    std::vector<LightData>    m_lightDatas{};
-    std::vector<IconData>     m_iconDatas{};
-    std::vector<ColliderData> m_colliderDatas{};
+    std::vector<ObjectData>      m_objectDatas{};
+    std::vector<LightData>       m_lightDatas{};
+    std::vector<IconData>        m_iconDatas{};
+    std::vector<ColliderData>    m_colliderDatas{};
+    std::vector<GpuInstanceData> m_instanceDatas{};
 
 protected:
+    std::string     m_name;
     ECSWorld       *m_world;
     ShaderManager  *m_shaderManager;
     TextureManager *m_textureManager;
-    std::string     m_name;
 
 public:
     RenderPipeline(std::string n, ShaderManager *sm, TextureManager *tm, ECSWorld *world);

@@ -6,9 +6,8 @@ MeshRenderer::MeshRenderer(const std::vector<Vertex> &vertices, const std::vecto
     usedIndices = true;
     indexCount = indices.size();
 
-    Logger::Log(LogLevel::INFO, "MeshRenderer created with " +
-                                std::to_string(vertices.size()) + " vertices and " +
-                                std::to_string(indexCount) + " indices");
+    Logger::Log(LogLevel::INFO, "MeshRenderer created with " + std::to_string(vertices.size()) + " vertices and " +
+        std::to_string(indexCount) + " indices");
 
     VAO = std::make_unique<VertexArray>();
     VBO = std::make_unique<VertexBuffer>();
@@ -38,7 +37,7 @@ MeshRenderer::MeshRenderer(const float *data, size_t dataSize, int stride) {
     vertexCount = dataSize / (stride * sizeof(float));
 
     Logger::Log(LogLevel::INFO, "MeshRenderer created from raw data: " +
-                                std::to_string(vertexCount) + " vertices, stride=" + std::to_string(stride));
+        std::to_string(vertexCount) + " vertices, stride=" + std::to_string(stride));
 
     VAO = std::make_unique<VertexArray>();
     VBO = std::make_unique<VertexBuffer>();
@@ -55,15 +54,12 @@ MeshRenderer::MeshRenderer(const float *data, size_t dataSize, int stride) {
     VAO->Unbind();
 }
 
-void MeshRenderer::Draw() {
+void MeshRenderer::Draw(const GLuint baseInstance) const {
     VAO->Bind();
     if (usedIndices)
-        glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(indexCount), GL_UNSIGNED_INT, 0);
+        glDrawElementsInstancedBaseInstance(GL_TRIANGLES, static_cast<GLsizei>(indexCount), GL_UNSIGNED_INT, nullptr, 1,
+            baseInstance);
     else
-        glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(vertexCount));
+        glDrawArraysInstancedBaseInstance(GL_TRIANGLES, 0, static_cast<GLsizei>(vertexCount), 1, baseInstance);
     VAO->Unbind();
-}
-
-size_t MeshRenderer::GetVertexCount() const {
-    return vertexCount;
 }

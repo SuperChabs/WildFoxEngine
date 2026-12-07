@@ -7,8 +7,8 @@
 #include "rendering/GpuData.h"
 #include "rendering/core/RenderStates.h"
 
-static constexpr int SHADOW_MAP_SLOT = 6;
-static constexpr int CUBE_SHADOW_MAP_SLOTS = 4;
+static constexpr int SHADOW_MAP_TEXTURE_SLOT = 6;
+static constexpr int CUBE_SHADOW_MAP_TEXTURE_SLOT = 4;
 
 GeometryPass::GeometryPass(ShaderManager *sm)
     : RenderPass("GeometryPass", sm){
@@ -48,13 +48,13 @@ void GeometryPass::Execute(FrameContext &ctx) {
         shadowsEnabled = true;
         m_shaderManager->SetBool(shaderName, "shadowsEnabled", true);
 
-        m_shaderManager->SetInt(shaderName, "shadowMapArray", SHADOW_MAP_SLOT);
-        glActiveTexture(GL_TEXTURE0 + SHADOW_MAP_SLOT);
+        m_shaderManager->SetInt(shaderName, "shadowMapArray", SHADOW_MAP_TEXTURE_SLOT);
+        glActiveTexture(GL_TEXTURE0 + SHADOW_MAP_TEXTURE_SLOT);
         glBindTexture(GL_TEXTURE_2D_ARRAY, ctx.shadows.dirSpotArray);
 
-        m_shaderManager->SetInt(shaderName, "shadowCubeArray", CUBE_SHADOW_MAP_SLOTS);
+        m_shaderManager->SetInt(shaderName, "shadowCubeArray", CUBE_SHADOW_MAP_TEXTURE_SLOT);
         m_shaderManager->SetFloat(shaderName, "pointLightFarPlane", 100.0f);
-        glActiveTexture(GL_TEXTURE0 + CUBE_SHADOW_MAP_SLOTS);
+        glActiveTexture(GL_TEXTURE0 +  CUBE_SHADOW_MAP_TEXTURE_SLOT);
         glBindTexture(GL_TEXTURE_CUBE_MAP_ARRAY, ctx.shadows.cubeArray);
     }
 
@@ -93,24 +93,19 @@ void GeometryPass::Execute(FrameContext &ctx) {
     // ---------------
     // Render geometry
     // ---------------
-    for (const auto &objectData : *ctx.objectDatas) {
-        const auto &vis   = objectData.visibility;
-        const auto &mat   = objectData.material;
-        const auto &mesh  = objectData.mesh;
-        const auto &model = objectData.model;
-
-        if (!vis.isActive || !vis.visible) continue;
-
-        m_shaderManager->SetMat4(shaderName, "model", model);
+    for (size_t i = 0; i < ctx.objectDatas->size(); i++) {
+        const auto &objectData = (*ctx.objectDatas)[i];
+        const auto &mat       = objectData.material;
+        const auto &mesh      = objectData.mesh;
 
         if (mat.material) {
             if (mesh.mesh) {
                 m_shaderManager->SetVec2(shaderName, "tiling", mat.tiling);
-                mesh.mesh->Draw(*m_shaderManager, shaderName, mat.material);
+                mesh.mesh->Draw(*m_shaderManager, shaderName, mat.material, i);
             }
         } else {
             if (mesh.mesh)
-                mesh.mesh->Draw(*m_shaderManager, shaderName);
+                mesh.mesh->Draw(*m_shaderManager, shaderName, i);
         }
     }
 
@@ -120,4 +115,12 @@ void GeometryPass::Execute(FrameContext &ctx) {
     glBindTexture(GL_TEXTURE_2D_ARRAY, 0);
     glActiveTexture(GL_TEXTURE0 + CUBE_SHADOW_MAP_TEXTURE_SLOT);
     glBindTexture(GL_TEXTURE_CUBE_MAP_ARRAY, 0);
+}
+
+void GeometryPass::PrepareData(GpuDataLight &data) {
+
+}
+
+void GeometryPass::Render() {
+
 }

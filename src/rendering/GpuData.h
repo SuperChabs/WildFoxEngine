@@ -1,16 +1,29 @@
 #pragma once
 
+#include <cstdint>
+
 #include <glm/mat4x4.hpp>
 #include <glm/vec4.hpp>
 
-constexpr int MAX_LIGHTS = 10;
+constexpr uint8_t MAX_LIGHTS = 10;
 
-constexpr int GPU_LIGHT_UBO_SLOT  = 0;
-constexpr int GPU_CAMERA_UBO_SLOT = 1;
+constexpr uint8_t GPU_LIGHT_UBO_SLOT     = 0;
+constexpr uint8_t GPU_CAMERA_UBO_SLOT    = 1;
+constexpr uint8_t GPU_INSTANCE_SSBO_SLOT = 2;
 
-constexpr int MAX_POINT_LIGHTS    = 4;
-constexpr int MAX_DIR_SPOT_LIGHTS = 6;
-constexpr int MAX_SHADOW_LIGHTS   = MAX_DIR_SPOT_LIGHTS + MAX_POINT_LIGHTS;
+constexpr uint8_t MAX_POINT_LIGHTS    = 4;
+constexpr uint8_t MAX_DIR_SPOT_LIGHTS = 6;
+constexpr uint8_t MAX_SHADOW_LIGHTS   = MAX_DIR_SPOT_LIGHTS + MAX_POINT_LIGHTS;
+
+/**
+ * @struct GpuInstanceData
+ * @brief Data for SSBO of all instanced objects
+ */
+struct GpuInstanceData {
+    glm::mat4 modelMatrix{};
+    glm::mat4 normalMatrix{};
+};
+static_assert(sizeof(GpuInstanceData) == 2 * sizeof(glm::mat4));
 
 /**
  * @struct GpuLight

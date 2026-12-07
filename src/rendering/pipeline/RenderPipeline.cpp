@@ -21,6 +21,9 @@ RenderPipeline::RenderPipeline(std::string n, ShaderManager *sm,TextureManager *
     m_gpuCameraUBO->CreateUBO(sizeof(GpuCamera));
     m_gpuCameraUBO->BindBufferBaseToBindingPoint(GPU_CAMERA_UBO_SLOT);
 
+    m_SSBO = std::make_unique<ShaderStorageBufferObject>(GPU_INSTANCE_SSBO_SLOT);
+    m_SSBO->CreateSSBO(sizeof(GpuInstanceData) * 32, GL_DYNAMIC_DRAW);
+
     if (sizeof(GpuDataLight) != m_shaderManager->GetUniformBLockSize("basic", "LightBlock"))
         Logger::Log(LogLevel::ERROR, "size of GpuLight != size of GpuLight in shader");
 
@@ -32,23 +35,29 @@ void RenderPipeline::Execute(const GpuCamera &camera, int width, int height, Ren
     m_lightDatas.clear();
     m_iconDatas.clear();
     m_colliderDatas.clear();
+    m_instanceDatas.clear();
 
     // -------------------------
     // Get data from all objects
     // -------------------------
     m_world->Each<c_Mesh, c_Material, c_Visibility, c_Transform>(
-    [&](const entt::entity e, const c_Mesh &mesh, const c_Material &mat, const c_Visibility &vis, const c_Transform &t) {
-        if (!vis.isActive || !vis.visible) return;
+    [&](const entt::entity e, const c_Mesh &mesh, const c_Material &mat, const c_Visibility &v, const c_Transform &) {
+        if (!v.isActive || !v.visible) return;
 
         ObjectData data{};
-
         data.material   = mat;
         data.mesh       = mesh;
-        data.visibility = vis;
         data.model      = m_world->GetGlobalTransform(e);
-
         m_objectDatas.push_back(data);
+
+        using namespace glm;
+
+        GpuInstanceData instanceData{};
+        instanceData.modelMatrix  = data.model;
+        instanceData.normalMatrix = mat3(transpose(inverse(instanceData.modelMatrix))); // some math
+        m_instanceDatas.push_back(instanceData);
     });
+    m_SSBO->SetData(m_instanceDatas.data(), m_instanceDatas.size() * sizeof(GpuInstanceData));
 
     // -------------------------------
     // Get data from all light sources

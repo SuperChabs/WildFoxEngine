@@ -7,7 +7,6 @@
 
 #include "rendering/passes/RenderPass.h"
 #include "resource/shader/ShaderManager.h"
-#include "ECS/World.h"
 #include "ECS/components/Light.h"
 
 class ShadowPass : public RenderPass {

@@ -86,7 +86,6 @@ void Renderer::BeginFrame() {
 void Renderer::Render(const GpuCamera &camera, const int width, const int height, const bool editorView) {
     if (!m_initialized || !m_forwardRenderPipeline) return;
 
-
     m_forwardRenderPipeline->Execute(camera, width, height, editorView ? &m_debugSettings : &gameSettings);
 }
 

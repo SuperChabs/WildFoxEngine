@@ -217,4 +217,9 @@ long time no see. im in 11th Grade now and it seems not so difficult as i expect
 - some render clean up
 - delete `GLContext` and `GLStateGuard`
 - add `RenderStates`
-- in general upgraded render performance and code readable 
+- in general upgraded render performance and code readable
+
+### v0.11.2
+- add `SSBO` class
+- `GpuInstanceData` was added in `GpuData.h`
+- prepared code for instancing 

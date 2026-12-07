@@ -21,11 +21,12 @@ public:
 
     Mesh(MeshRenderer *rendererPtr, Material *materialPtr);
 
-    void Draw(ShaderManager &shaderManager, const std::string &name);
+    void Draw(ShaderManager &shaderManager, const std::string &name, GLuint baseInstance = 0) const;
 
-    void Draw(ShaderManager &shaderManager, const std::string &name, std::shared_ptr<Material> externalMaterial);
+    void Draw(ShaderManager &shaderManager, const std::string &name, const std::shared_ptr<Material> &externalMaterial,
+        GLuint baseInstance = 0) const;
 
-    void DrawDepthOnly();
+    void DrawDepthOnly() const;
 
     void SetColor(const glm::vec3 &color);
 

@@ -36,8 +36,6 @@ struct ObjectData {
     c_Material   material{};
 
     glm::mat4    model{};
-
-    c_Visibility visibility{};
 };
 
 struct LightData {

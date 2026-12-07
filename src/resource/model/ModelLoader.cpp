@@ -162,7 +162,7 @@ std::shared_ptr<ModelNode> ProcessNode(aiNode *node, const aiScene *scene, Model
     }
 
     for (unsigned int i = 0; i < node->mNumChildren; i++) {
-        const auto &childNode = ModelLoader::ProcessNode(node->mChildren[i], scene, model, directory, materialManager,
+        const auto &childNode = ProcessNode(node->mChildren[i], scene, model, directory, materialManager,
             world, parentEntity, isBaseShape);
 
         modelNode->AddChild(childNode);

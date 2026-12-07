@@ -12,7 +12,7 @@
 #include "resource/model/ModelNode.h"
 #include "rendering/MeshData.h"
 
-/// @file Model.cppm
+/// @file Model.h
 /// @brief Model Object Class
 /// @author SuperChabs
 /// @date 2026-01-28
