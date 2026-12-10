@@ -13,7 +13,7 @@ void PrefabsCommands::RegisterPrefabsCommands(ECSModule *ecsModule, ResourceModu
 
             auto createStaticBox = [&](const glm::vec3 &position, const glm::vec3 &scale,
                                        const float elasticity, const float friction) {
-                const auto entity = resModule->GetModelManager()->LoadWithECS(
+                const auto entity = resModule->GetModelManager()->Load(
                     "assets/objects/shapes/cube/cube.obj",
                     world,
                     true

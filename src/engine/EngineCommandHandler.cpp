@@ -76,7 +76,7 @@ void EditorCommandHandler::RegisterObjectCommands() const {
 
         CommandManager::RegisterCommand("onCreate" + commandName,
             [this, f, commandName](const CommandArgs &) {
-            m_resModule->GetModelManager()->LoadWithECS(
+            m_resModule->GetModelManager()->Load(
                 "assets/objects/shapes/" + f + "/" + f + ".obj",
                 m_ecsModule->GetECS(), true);
 
@@ -117,7 +117,7 @@ void EditorCommandHandler::RegisterObjectCommands() const {
         }
 
         Logger::Log(LogLevel::INFO, "Calling LoadWithECS...");
-        auto entity = m_resModule->GetModelManager()->LoadWithECS(
+        auto entity = m_resModule->GetModelManager()->Load(
             filepath, m_ecsModule->GetECS());
 
         if (entity == entt::null) {

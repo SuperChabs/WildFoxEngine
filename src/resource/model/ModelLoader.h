@@ -22,14 +22,16 @@
 /// @author SuperChabs
 
 namespace ModelLoader {
-    std::pair<Model *, entt::entity> LoadModelFromFile(std::string &path, MaterialManager &materialManager,
-        ECSWorld *world, bool isBaseShape = false);
+    Model *LoadModelFromFile(std::string &path, MaterialManager &materialManager);
 
-    std::shared_ptr<ModelNode> ProcessNode(aiNode *node, const aiScene *scene, Model *model, const std::string &directory,
-        MaterialManager &materialManager, ECSWorld *world, entt::entity parentEntity = entt::null, bool isBaseShape = false);
+    void CreateEntityFromModel(ECSWorld *pWorld, const Model *pModel, entt::entity &rEntity, bool isBaseShape);
+    void CreateNodeEntities(ECSWorld *pWorld, const Model *pModel, const ModelNode *pNode, entt::entity entity);
 
-    std::shared_ptr<Mesh> ProcessMesh(aiMesh *mesh, const aiScene *scene, const std::string &directory, MaterialManager &materialManager,
-        int meshIndex, bool isBaseShape = false);
+    std::shared_ptr<ModelNode> ProcessNode(const aiNode *node, const aiScene *scene, Model *model,
+        const std::string &directory, MaterialManager &materialManager);
+
+    std::shared_ptr<Mesh> ProcessMesh(aiMesh *mesh, const aiScene *scene, const std::string &directory,
+        MaterialManager &materialManager, int meshIndex);
 
     std::vector<Texture> LoadMaterialTextures(aiMaterial *mat, aiTextureType type, const std::string &typeName,
         const std::string &directory, const aiScene *scene);

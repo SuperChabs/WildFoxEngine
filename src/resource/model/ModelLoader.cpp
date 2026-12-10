@@ -13,11 +13,9 @@ namespace ModelLoader {
 
 namespace {
     std::unordered_map<std::string, unsigned int> loadedTexturesCache;
-    int globalMeshCounter = 0;
 }
 
-std::pair<Model *, entt::entity> LoadModelFromFile(std::string &path, MaterialManager &materialManager,
-                                                   ECSWorld *world, const bool isBaseShape) {
+Model *LoadModelFromFile(std::string &path, MaterialManager &materialManager) {
     Logger::Log(LogLevel::INFO, "=== LoadModelFromFile START ===");
 
     std::string removePath = "../assets/objects/";
@@ -26,22 +24,21 @@ std::pair<Model *, entt::entity> LoadModelFromFile(std::string &path, MaterialMa
         path.erase(pos, removePath.length());
 
     Logger::Log(LogLevel::INFO, "Path: " + path);
-    Logger::Log(LogLevel::INFO, "World pointer: " + std::string(world ? "OK" : "NULL"));
 
     Assimp::Importer importer;
 
-    const aiScene *scene = importer.ReadFile(path,
-                                             aiProcess_Triangulate    |
-                                             aiProcess_CalcTangentSpace     |
-                                             aiProcess_GenNormals           |
-                                             aiProcess_PreTransformVertices |
-                                             aiProcess_FixInfacingNormals
-    );
+    constexpr auto flags =  aiProcess_Triangulate          |
+                            aiProcess_CalcTangentSpace     |
+                            aiProcess_GenNormals           |
+                            aiProcess_PreTransformVertices |
+                            aiProcess_FixInfacingNormals;
+
+    const aiScene *scene = importer.ReadFile(path, flags);
 
     if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode) {
         Logger::Log(LogLevel::ERROR,
                     "Assimp error: " + std::string(importer.GetErrorString()));
-        return {nullptr, entt::null};
+        return nullptr;
     }
 
     std::string directory = path.substr(0, path.find_last_of('/'));
@@ -49,121 +46,112 @@ std::pair<Model *, entt::entity> LoadModelFromFile(std::string &path, MaterialMa
 
     auto *model = new Model(path);
 
-    entt::entity rootEntity = entt::null;
-    if (world) {
-        Logger::Log(LogLevel::INFO, "Creating root entity...");
-        rootEntity = world->CreateEntity(model->GetName() + (!isBaseShape ? "_Root" : ""));
-        world->AddComponent<c_Transform>(rootEntity, glm::vec3(0, 0, -5), glm::vec3(0), glm::vec3(1));
-        world->AddComponent<c_Visibility>(rootEntity, true);
-        world->AddComponent<c_Hierarchy>(rootEntity);
-        world->AddComponent<c_Model>(rootEntity, path);
-
-        Logger::Log(LogLevel::INFO, "Root entity created: " + model->GetName() + "_Root");
-    } else {
-        Logger::Log(LogLevel::WARNING, "World is NULL, skipping entity creation");
-    }
-
-    globalMeshCounter = 0;
-
     Logger::Log(LogLevel::INFO, "Starting ProcessNode...");
 
-    std::shared_ptr<ModelNode> rootNode = ProcessNode(
-        scene->mRootNode,
-        scene,
-        model,
-        directory,
-        materialManager,
-        world,
-        rootEntity,
-        isBaseShape
-    );
+    const auto rootNode = ProcessNode(scene->mRootNode, scene, model, directory, materialManager);
     model->SetRootNode(rootNode);
-
-    if (world || rootEntity != entt::null){
-        const auto &rootHierarchy = world->GetComponent<c_Hierarchy>(rootEntity); // hi, RootTool
-        if (rootHierarchy.firstChild == rootHierarchy.lastChild && rootHierarchy.firstChild != entt::null) {
-            const entt::entity meshEntity = rootHierarchy.firstChild;
-
-            auto &modelComp = world->GetComponent<c_Model>(rootEntity);
-            auto filePath = modelComp.filePath;
-            world->AddComponent<c_Model>(meshEntity, path);
-
-            // auto& tag = world->GetComponent<TagComponent>(meshEntity);
-            // tag.name = model->GetName();
-
-            world->ClearParent(meshEntity);
-            world->DestroyEntity(rootEntity);
-            rootEntity = meshEntity;
-        }
-    }
 
     Logger::Log(LogLevel::INFO, "Model loaded: " + path + " (" + std::to_string(model->GetMeshCount()) + " meshes)");
 
     loadedTexturesCache.clear();
 
-    Logger::Log(LogLevel::INFO, "=== LoadModelFromFile END ===\n");
+    Logger::Log(LogLevel::INFO, "=== LoadModelFromFile END ===");
 
-    return {model, rootEntity};
+    return model;
 }
 
-std::shared_ptr<ModelNode> ProcessNode(aiNode *node, const aiScene *scene, Model *model, const std::string &directory,
-        MaterialManager &materialManager, ECSWorld *world, entt::entity parentEntity, bool isBaseShape) {
+void CreateEntityFromModel(ECSWorld *pWorld, const Model *pModel, entt::entity &rEntity, const bool isBaseShape) {
+    if (!pWorld) {
+        Logger::Log(LogLevel::ERROR, "ECS world is NULL");
+        return;
+    }
+
+    Logger::Log(LogLevel::INFO, "Creating root entity...");
+
+    // initialize entity
+    rEntity = pWorld->CreateEntity(pModel->GetName() + (!isBaseShape ? "_Root" : ""));
+    pWorld->AddComponent<c_Transform>(rEntity, glm::vec3{0.0f}, glm::vec3{0.0f}, glm::vec3{1.0f});
+    pWorld->AddComponent<c_Visibility>(rEntity, true);
+    pWorld->AddComponent<c_Hierarchy>(rEntity);
+    pWorld->AddComponent<c_Model>(rEntity, pModel->GetFilepath());
+
+    Logger::Log(LogLevel::INFO, "Root entity created: " + pModel->GetName() + (!isBaseShape ? "_Root" : ""));
+
+    CreateNodeEntities(pWorld, pModel, pModel->GetRootNode().get(), rEntity);
+
+    const auto &hierarchy = pWorld->GetComponent<c_Hierarchy>(rEntity); // hi, RootTool
+    if (hierarchy.firstChild == hierarchy.lastChild && hierarchy.firstChild != entt::null) {
+        const entt::entity meshEntity = hierarchy.firstChild;
+
+        const auto &modelComp = pWorld->GetComponent<c_Model>(rEntity);
+        auto filePath = modelComp.filePath;
+
+        // auto& tag = world->GetComponent<TagComponent>(meshEntity);
+        // tag.name = model->GetName();
+
+        pWorld->ClearParent(meshEntity);
+        pWorld->DestroyEntity(rEntity);
+        rEntity = meshEntity;
+    }
+}
+
+void CreateNodeEntities(ECSWorld *pWorld, const Model *pModel, const ModelNode *pNode, const entt::entity entity) {
+    if (!pWorld || entity == entt::null) return;
+
+    for (const int meshIdx : pNode->meshIndexes) {
+        const auto &mesh = pModel->GetMeshes()[meshIdx];
+
+        const std::string meshName =
+            pModel->GetName() + (": " + pNode->name + "_Mesh_" + std::to_string(meshIdx));
+
+        const entt::entity meshEntity = pWorld->CreateEntity(meshName);
+
+        glm::vec3 position, rotation, scale;
+        DecomposeTransform(pNode->GetGlobalTransform(), position, rotation, scale);
+
+        pWorld->AddComponent<c_Transform>(meshEntity, position, rotation, scale);
+        pWorld->AddComponent<c_Mesh>(meshEntity, mesh);
+
+        auto meshMaterial = mesh->GetMaterial();
+        if (meshMaterial)
+            pWorld->AddComponent<c_Material>(meshEntity, meshMaterial);
+
+        pWorld->AddComponent<c_Visibility>(meshEntity, true);
+        pWorld->SetParent(meshEntity, entity);
+    }
+
+    for (auto &child : pNode->children)
+        CreateNodeEntities(pWorld, pModel, child.get(), entity);
+}
+
+std::shared_ptr<ModelNode> ProcessNode(const aiNode *node, const aiScene *scene, Model *model,
+        const std::string &directory, MaterialManager &materialManager) {
     Logger::Log(LogLevel::INFO, "ProcessNode: " + std::string(node->mName.C_Str()));
     Logger::Log(LogLevel::INFO, "  Meshes in this node: " + std::to_string(node->mNumMeshes));
-    Logger::Log(LogLevel::INFO, "  World: " + std::string(world ? "OK" : "NULL"));
-    Logger::Log(LogLevel::INFO, "  Parent entity valid: " + std::string(parentEntity != entt::null ? "YES" : "NO"));
 
     glm::mat4 transform = ConvertAssimpMatrix(node->mTransformation);
-    auto modelNode = std::make_shared<ModelNode>(
-        std::string(node->mName.C_Str()),
-        transform
-    );
+    auto modelNode = std::make_shared<ModelNode>(std::string(node->mName.C_Str()), transform);
 
     for (unsigned int i = 0; i < node->mNumMeshes; i++) {
         aiMesh *mesh = scene->mMeshes[node->mMeshes[i]];
+
+        int meshIndex = static_cast<int>(model->GetMeshCount());
 
         std::shared_ptr<Mesh> processedMesh = ProcessMesh(
             mesh,
             scene,
             directory,
             materialManager,
-            globalMeshCounter,
-            isBaseShape
+            meshIndex
         );
 
-        int meshIndex = static_cast<int>(model->GetMeshCount());
         model->AddMesh(processedMesh);
-        modelNode->meshIndices.push_back(meshIndex);
+        modelNode->meshIndexes.push_back(meshIndex);
 
-        if (world && parentEntity != entt::null) {
-            std::string meshName = model->GetName() + (isBaseShape
-                                                           ? ""
-                                                           : "_" +
-                                                             std::string(node->mName.C_Str()) + "_Mesh_" +
-                                                             std::to_string(globalMeshCounter));
-
-            entt::entity meshEntity = world->CreateEntity(meshName);
-
-            glm::vec3 position, rotation, scale;
-            DecomposeTransform(transform, position, rotation, scale);
-
-            world->AddComponent<c_Transform>(meshEntity, position, rotation, scale);
-            world->AddComponent<c_Mesh>(meshEntity, processedMesh);
-
-            auto meshMaterial = processedMesh->GetMaterial();
-            if (meshMaterial)
-                world->AddComponent<c_Material>(meshEntity, meshMaterial);
-
-            world->AddComponent<c_Visibility>(meshEntity, true);
-            world->SetParent(meshEntity, parentEntity);
-        }
-
-        globalMeshCounter++;
     }
 
     for (unsigned int i = 0; i < node->mNumChildren; i++) {
-        const auto &childNode = ProcessNode(node->mChildren[i], scene, model, directory, materialManager,
-            world, parentEntity, isBaseShape);
+        const auto &childNode = ProcessNode(node->mChildren[i], scene, model, directory, materialManager);
 
         modelNode->AddChild(childNode);
     }
@@ -172,7 +160,7 @@ std::shared_ptr<ModelNode> ProcessNode(aiNode *node, const aiScene *scene, Model
 }
 
 std::shared_ptr<Mesh> ProcessMesh(aiMesh *mesh, const aiScene *scene, const std::string &directory,
-                                  MaterialManager &materialManager, int meshIndex, bool isBaseShape) {
+                                  MaterialManager &materialManager, int meshIndex) {
     std::vector<Vertex> vertices;
     std::vector<unsigned int> indices;
     std::vector<Texture> textures;
@@ -181,19 +169,21 @@ std::shared_ptr<Mesh> ProcessMesh(aiMesh *mesh, const aiScene *scene, const std:
 
     for (unsigned int i = 0; i < mesh->mNumVertices; i++) {
         Vertex vertex{};
+
         vertex.Position = glm::vec3(mesh->mVertices[i].x, mesh->mVertices[i].y, mesh->mVertices[i].z);
         vertex.Normal = mesh->HasNormals()
-                            ? glm::vec3(mesh->mNormals[i].x, mesh->mNormals[i].y, mesh->mNormals[i].z)
-                            : glm::vec3(0.0f, 1.0f, 0.0f);
+            ? glm::vec3(mesh->mNormals[i].x, mesh->mNormals[i].y, mesh->mNormals[i].z)
+            : glm::vec3(0.0f, 1.0f, 0.0f);
         vertex.TexCoords = mesh->mTextureCoords[0]
-                               ? glm::vec2(mesh->mTextureCoords[0][i].x, mesh->mTextureCoords[0][i].y)
-                               : glm::vec2(0.0f);
+            ? glm::vec2(mesh->mTextureCoords[0][i].x, mesh->mTextureCoords[0][i].y)
+            : glm::vec2(0.0f);
         vertex.Tangent = mesh->HasTangentsAndBitangents()
-                             ? glm::vec3(mesh->mTangents[i].x, mesh->mTangents[i].y, mesh->mTangents[i].z)
-                             : glm::vec3(0.0f);
+            ? glm::vec3(mesh->mTangents[i].x, mesh->mTangents[i].y, mesh->mTangents[i].z)
+            : glm::vec3(0.0f);
         vertex.Bitangent = mesh->HasTangentsAndBitangents()
-                               ? glm::vec3(mesh->mBitangents[i].x, mesh->mBitangents[i].y, mesh->mBitangents[i].z)
-                               : glm::vec3(0.0f);
+            ? glm::vec3(mesh->mBitangents[i].x, mesh->mBitangents[i].y, mesh->mBitangents[i].z)
+            : glm::vec3(0.0f);
+
         vertices.push_back(vertex);
     }
     Logger::Log(LogLevel::INFO, "Vertices processed: " + std::to_string(vertices.size()));
@@ -208,7 +198,7 @@ std::shared_ptr<Mesh> ProcessMesh(aiMesh *mesh, const aiScene *scene, const std:
     std::shared_ptr<Material> meshMaterial;
     Logger::Log(LogLevel::INFO, "Material index: " + std::to_string(mesh->mMaterialIndex));
 
-    if (mesh->mMaterialIndex >= 0 && !isBaseShape) {
+    if (mesh->mMaterialIndex > 0) {
         aiMaterial *material = scene->mMaterials[mesh->mMaterialIndex];
 
         aiString matName;
@@ -262,13 +252,11 @@ std::shared_ptr<Mesh> ProcessMesh(aiMesh *mesh, const aiScene *scene, const std:
             glm::vec3 matColor(color.r, color.g, color.b);
 
             Logger::Log(LogLevel::WARNING,
-                        "No textures found. Creating COLOR material with color: (" + std::to_string(matColor.x) + ", " +
-                        std::to_string(matColor.y) + ", " + std::to_string(matColor.z) + ")");
+                        "No textures found. Creating COLOR material with color: (" + std::to_string(matColor.x) + ", "
+                        + std::to_string(matColor.y) + ", " + std::to_string(matColor.z) + ")");
             meshMaterial = std::make_shared<Material>(matColor, materialName);
             Logger::Log(LogLevel::INFO, "Color material created successfully");
         }
-    } else if (isBaseShape) {
-        meshMaterial = materialManager.GetMaterial("default");
     } else {
         Logger::Log(LogLevel::WARNING, "No material index found, using default material");
         meshMaterial = materialManager.GetMaterial("default");
@@ -303,11 +291,8 @@ std::shared_ptr<Mesh> ProcessMesh(aiMesh *mesh, const aiScene *scene, const std:
     return createdMesh;
 }
 
-std::vector<Texture> LoadMaterialTextures(
-    aiMaterial *mat,
-    aiTextureType type,
-    const std::string &typeName,
-    const std::string &directory, const aiScene *scene) {
+std::vector<Texture> LoadMaterialTextures(aiMaterial *mat, aiTextureType type, const std::string &typeName,
+        const std::string &directory, const aiScene *scene) {
     std::vector<Texture> textures;
 
     unsigned int textureCount = mat->GetTextureCount(type);

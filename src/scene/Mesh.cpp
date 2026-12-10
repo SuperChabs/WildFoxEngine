@@ -22,8 +22,7 @@ void Mesh::Draw(ShaderManager &shaderManager, const std::string &name, const GLu
     }
 }
 
-void Mesh::Draw(ShaderManager &shaderManager, const std::string &name,
-                const std::shared_ptr<Material> &externalMaterial,
+void Mesh::Draw(ShaderManager &shaderManager, const std::string &name, const std::shared_ptr<Material> &externalMaterial,
                 const GLuint baseInstance) const {
     if (!meshRenderer) return;
 

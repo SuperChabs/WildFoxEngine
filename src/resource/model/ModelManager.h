@@ -13,34 +13,33 @@
 #include "ECS/World.h"
 
 class ModelManager {
-    std::unordered_map<std::string, std::shared_ptr<Model> > loadedModels;
+    std::unordered_map<std::string, std::shared_ptr<Model>> loadedModels;
     std::string assetsPath = "../assets/objects/";
-    MaterialManager *materialManager = nullptr;
+    MaterialManager *m_materialManager;
 
 public:
-    ModelManager();
+    explicit ModelManager(MaterialManager *materialManager);
     ~ModelManager();
 
-    void SetMaterialManager(MaterialManager *mm);
-
-    std::shared_ptr<Model> Load(const std::string &filepath);
-    entt::entity LoadWithECS(const std::string &filepath, ECSWorld *world, bool isBaseShape = false);
+    entt::entity Load(const std::string &filepath, ECSWorld *world, bool isBaseShape = false);
+    void Unload(const std::string &filepath);
 
     std::shared_ptr<Model> Get(const std::string &filepath);
-
-    void Unload(const std::string &filepath);
 
     void CleanupUnused();
 
     void UnloadAll();
+    void SetAssetsPath(const std::string &path) { assetsPath = path; }
 
-    bool IsLoaded(const std::string &filepath) const;
+    bool IsLoaded(const std::string &filepath) const { return loadedModels.contains(filepath); }
+    const std::string &GetAssetsPath() const { return assetsPath; }
+    size_t GetLoadedCount() const { return loadedModels.size(); }
 
-    size_t GetLoadedCount() const;
-
-    std::vector<std::string> GetLoadedModelNames() const;
-
-    void SetAssetsPath(const std::string &path);
-
-    const std::string &GetAssetsPath() const;
+    std::vector<std::string> GetLoadedModelNames() const {
+        std::vector<std::string> names;
+        names.reserve(loadedModels.size());
+        for (const auto &name: loadedModels | std::views::keys)
+            names.push_back(name);
+        return names;
+    }
 };

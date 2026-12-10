@@ -30,7 +30,7 @@ entt::entity MeshSerializer::Deserialize(DeserializeContext &dcx, entt::entity e
         if (modelPath.empty() || !dcx.modelManager)
             return entity;
 
-        entt::entity modelRoot = dcx.modelManager->LoadWithECS(modelPath, dcx.world);
+        entt::entity modelRoot = dcx.modelManager->Load(modelPath, dcx.world);
 
         if (modelRoot == entt::null)
             return entity;

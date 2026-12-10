@@ -2,10 +2,12 @@
 
 #include <glad/glad.h>
 
+#include <utility>
+
 #include "core/logging/Logger.h"
 
 Material::Material(const std::vector<Texture> &textures, const std::string &materialName)
-    : name(materialName), type("texture"), textures(textures), useColor(false), color(1.0f, 1.0f, 1.0f) {
+    : name(materialName), type("texture"), textures(textures), color(1.0f, 1.0f, 1.0f) {
     if (textures.empty()) {
         useColor = true;
         color = glm::vec3(1.0f, 1.0f, 1.0f);
@@ -27,7 +29,7 @@ Material::Material(const glm::vec3 &solidColor, const std::string &materialName)
                 std::to_string(color.z) + ")");
 }
 
-Material &Material::operator=(Material &other) {
+Material &Material::operator=(const Material &other) {
     if (this == &other)
         return *this;
 
@@ -40,7 +42,7 @@ Material &Material::operator=(Material &other) {
     return *this;
 }
 
-void Material::Bind(ShaderManager &shaderManager, const std::string &shaderName) {
+void Material::Bind(ShaderManager &shaderManager, const std::string &shaderName) const {
     shaderManager.Bind(shaderName);
 
     shaderManager.SetBool(shaderName, "useColor", useColor);
@@ -53,23 +55,19 @@ void Material::Bind(ShaderManager &shaderManager, const std::string &shaderName)
         unsigned int normalNr = 1;
         unsigned int heightNr = 1;
 
-        for (unsigned int i = 0; i < textures.size(); i++) {
+        for (int i = 0; i < textures.size(); i++) {
             glActiveTexture(GL_TEXTURE0 + i);
 
             std::string number;
             std::string texType = textures[i].type;
 
-            if (texType == "texture_diffuse")
-                number = std::to_string(diffuseNr++);
-            else if (texType == "texture_specular")
-                number = std::to_string(specularNr++);
-            else if (texType == "texture_normal")
-                number = std::to_string(normalNr++);
-            else if (texType == "texture_height")
-                number = std::to_string(heightNr++);
+            if (texType == "texture_diffuse")       number = std::to_string(diffuseNr++);
+            else if (texType == "texture_specular") number = std::to_string(specularNr++);
+            else if (texType == "texture_normal")   number = std::to_string(normalNr++);
+            else if (texType == "texture_height")   number = std::to_string(heightNr++);
 
-            std::string uniformName = "material." + texType + number;
-            shaderManager.SetInt(shaderName, uniformName.c_str(), i);
+            std::string uniformName = "material." + texType.append(number);
+            shaderManager.SetInt(shaderName, uniformName, i);
             glBindTexture(GL_TEXTURE_2D, textures[i].id);
         }
 
@@ -77,7 +75,7 @@ void Material::Bind(ShaderManager &shaderManager, const std::string &shaderName)
     }
 }
 
-void Material::Unbind() {
+void Material::Unbind() const {
     if (!useColor) {
         for (unsigned int i = 0; i < textures.size(); i++) {
             glActiveTexture(GL_TEXTURE0 + i);
@@ -87,14 +85,14 @@ void Material::Unbind() {
     }
 }
 
-void Material::SetColor(glm::vec3 newColor) {
+void Material::SetColor(const glm::vec3 newColor) {
     color = newColor;
     useColor = true;
     textures.clear();
 }
 
 void Material::SetTextures(std::vector<Texture> newTextures) {
-    textures = newTextures;
+    textures = std::move(newTextures);
     useColor = false;
 }
 

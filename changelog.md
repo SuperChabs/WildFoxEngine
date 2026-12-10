@@ -223,3 +223,7 @@ long time no see. im in 11th Grade now and it seems not so difficult as i expect
 - add `SSBO` class
 - `GpuInstanceData` was added in `GpuData.h`
 - prepared code for instancing 
+
+### v0.11.3
+- refractor model loading logic
+- prepared code for instancing 

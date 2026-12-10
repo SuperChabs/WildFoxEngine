@@ -19,11 +19,11 @@ public:
 
     Material(const glm::vec3 &solidColor, const std::string &materialName = "unnamed");
 
-    Material &operator=(Material &other);
+    Material &operator=(const Material &other);
 
-    void Bind(ShaderManager &shaderManager, const std::string &shaderName);
+    void Bind(ShaderManager &shaderManager, const std::string &shaderName) const;
 
-    void Unbind();
+    void Unbind() const;
 
     void SetColor(glm::vec3 newColor);
 

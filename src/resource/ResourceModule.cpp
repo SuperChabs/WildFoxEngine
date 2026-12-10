@@ -17,8 +17,7 @@ bool ResourceModule::OnInitialize() {
         Logger::Log(LogLevel::DEBUG, "  ShaderManager address: " +
                                      std::to_string(reinterpret_cast<uintptr_t>(shaderManager.get())));
 
-        modelManager = std::make_unique<ModelManager>();
-        modelManager->SetMaterialManager(materialManager.get());
+        modelManager = std::make_unique<ModelManager>(materialManager.get());
         Logger::Log(LogLevel::DEBUG, "  ModelManager created");
 
         return true;
