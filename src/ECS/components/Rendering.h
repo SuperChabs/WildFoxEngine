@@ -4,8 +4,8 @@
 #include <glm/glm.hpp>
 #include <utility>
 
-#include "scene/Mesh.h"
 #include "resource/material/Material.h"
+#include "scene/Mesh.h"
 
 struct c_Mesh {
     std::shared_ptr<Mesh> mesh;

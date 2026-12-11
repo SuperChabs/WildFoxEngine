@@ -54,12 +54,13 @@ MeshRenderer::MeshRenderer(const float *data, size_t dataSize, int stride) {
     VAO->Unbind();
 }
 
-void MeshRenderer::Draw(const GLuint baseInstance) const {
+void MeshRenderer::Draw(const GLuint baseInstance, GLuint instanceCount) const {
     VAO->Bind();
     if (usedIndices)
-        glDrawElementsInstancedBaseInstance(GL_TRIANGLES, static_cast<GLsizei>(indexCount), GL_UNSIGNED_INT, nullptr, 1,
-            baseInstance);
+        glDrawElementsInstancedBaseInstance(GL_TRIANGLES, static_cast<GLsizei>(indexCount), GL_UNSIGNED_INT, nullptr,
+            instanceCount, baseInstance);
     else
-        glDrawArraysInstancedBaseInstance(GL_TRIANGLES, 0, static_cast<GLsizei>(vertexCount), 1, baseInstance);
+        glDrawArraysInstancedBaseInstance(GL_TRIANGLES, 0, static_cast<GLsizei>(vertexCount),
+            instanceCount, baseInstance);
     VAO->Unbind();
 }

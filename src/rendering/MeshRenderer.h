@@ -1,6 +1,5 @@
 #pragma once
 
-#include <string>
 #include <memory>
 #include <vector>
 
@@ -24,7 +23,7 @@ public:
     MeshRenderer(const std::vector<Vertex> &vertices, const std::vector<unsigned int> &indices);
     MeshRenderer(const float *data, size_t dataSize, int stride);
 
-    void Draw(GLuint baseInstance = 0) const;
+    void Draw(GLuint baseInstance = 0, GLuint instanceCount = 1) const;
 
     [[nodiscard]] size_t GetVertexCount() const { return vertexCount; }
 };

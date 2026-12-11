@@ -46,6 +46,23 @@ struct LightData {
     int16_t shadowIndex = -1;
 };
 
+struct DrawGroup {
+    c_Mesh       mesh{};
+    c_Material   material{};
+
+    uint32_t base  = 0;
+    uint32_t count = 0;
+
+    /**
+     * @brief Compares if ObjectData has the same datas as DrawGroup
+     * @param rhs
+     */
+    bool operator!=(const ObjectData &rhs) const {
+        return std::tie(this->mesh.mesh, this->material.material, this->material.tiling.x, this->material.tiling.y) !=
+               std::tie(rhs.mesh.mesh,   rhs.material.material,   rhs.material.tiling.x,   rhs.material.tiling.y);
+    }
+};
+
 struct RenderDebugSettings {
     bool enableWireframe          = false;
     bool enablePostProcess        = false;
@@ -57,6 +74,7 @@ struct FrameContext {
     std::vector<LightData>    *lightDatas    = nullptr;
     std::vector<IconData>     *iconDatas     = nullptr;
     std::vector<ColliderData> *colliderDatas = nullptr;
+    std::vector<DrawGroup>    *drawGroups    = nullptr;
 
     ShadowOutputs shadows;
 

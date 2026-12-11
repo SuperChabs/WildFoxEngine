@@ -36,6 +36,7 @@ void RenderPipeline::Execute(const GpuCamera &camera, int width, int height, Ren
     m_iconDatas.clear();
     m_colliderDatas.clear();
     m_instanceDatas.clear();
+    m_drawGroups.clear();
 
     // -------------------------
     // Get data from all objects
@@ -49,14 +50,38 @@ void RenderPipeline::Execute(const GpuCamera &camera, int width, int height, Ren
         data.mesh       = mesh;
         data.model      = m_world->GetGlobalTransform(e);
         m_objectDatas.push_back(data);
+    });
+
+    // some magical stuff to lexicographical sort objects
+    std::ranges::sort(m_objectDatas, [](const ObjectData &a, const ObjectData &b) {
+        return std::tie(a.mesh.mesh, a.material.material, a.material.tiling.x, a.material.tiling.y) <
+               std::tie(b.mesh.mesh, b.material.material, b.material.tiling.x, b.material.tiling.y);
+    });
+
+    for (size_t i = 0; i < m_objectDatas.size(); i++) {
+        if (m_drawGroups.empty() || m_drawGroups.back() != m_objectDatas[i]) {
+            DrawGroup group = {
+                m_objectDatas[i].mesh,
+                m_objectDatas[i].material,
+                static_cast<uint32_t>(m_instanceDatas.size()),
+                1
+            };
+            m_drawGroups.push_back(group);
+        }
+        else {
+            m_drawGroups.back().count++;
+        }
 
         using namespace glm;
 
         GpuInstanceData instanceData{};
-        instanceData.modelMatrix  = data.model;
+
+        instanceData.modelMatrix  = m_objectDatas[i].model;
         instanceData.normalMatrix = mat3(transpose(inverse(instanceData.modelMatrix))); // some math
+
         m_instanceDatas.push_back(instanceData);
-    });
+    }
+
     m_SSBO->SetData(m_instanceDatas.data(), m_instanceDatas.size() * sizeof(GpuInstanceData));
 
     // -------------------------------
@@ -134,6 +159,7 @@ void RenderPipeline::Execute(const GpuCamera &camera, int width, int height, Ren
         .lightDatas    = &m_lightDatas,
         .iconDatas     = &m_iconDatas,
         .colliderDatas = &m_colliderDatas,
+        .drawGroups     = &m_drawGroups,
 
         .view         = camera.view,
         .projection   = camera.projection,

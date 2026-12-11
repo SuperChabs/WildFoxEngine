@@ -10,32 +10,33 @@ Mesh::Mesh(MeshRenderer *rendererPtr, Material *materialPtr) {
     (void) materialPtr;
 }
 
-void Mesh::Draw(ShaderManager &shaderManager, const std::string &name, const GLuint baseInstance) const {
+void Mesh::Draw(ShaderManager &shaderManager, const std::string &name, const GLuint baseInstance,
+        const GLuint instanceCount) const {
     if (!meshRenderer) return;
 
     if (material) {
         material->Bind(shaderManager, name);
-        meshRenderer->Draw(baseInstance);
+        meshRenderer->Draw(baseInstance, instanceCount);
         material->Unbind();
     } else {
-        meshRenderer->Draw(baseInstance);
+        meshRenderer->Draw(baseInstance,instanceCount);
     }
 }
 
 void Mesh::Draw(ShaderManager &shaderManager, const std::string &name, const std::shared_ptr<Material> &externalMaterial,
-                const GLuint baseInstance) const {
+                const GLuint baseInstance, const GLuint instanceCount) const {
     if (!meshRenderer) return;
 
     if (externalMaterial) {
         externalMaterial->Bind(shaderManager, name);
-        meshRenderer->Draw(baseInstance);
+        meshRenderer->Draw(baseInstance, instanceCount);
         externalMaterial->Unbind();
     } else if (material) {
         material->Bind(shaderManager, name);
-        meshRenderer->Draw(baseInstance);
+        meshRenderer->Draw(baseInstance, instanceCount);
         material->Unbind();
     } else {
-        meshRenderer->Draw();
+        meshRenderer->Draw(baseInstance, instanceCount);
     }
 }
 

@@ -28,6 +28,8 @@ class RenderPipeline {
     std::vector<ColliderData>    m_colliderDatas{};
     std::vector<GpuInstanceData> m_instanceDatas{};
 
+    std::vector<DrawGroup> m_drawGroups{};
+
 protected:
     std::string     m_name;
     ECSWorld       *m_world;

@@ -93,19 +93,20 @@ void GeometryPass::Execute(FrameContext &ctx) {
     // ---------------
     // Render geometry
     // ---------------
-    for (size_t i = 0; i < ctx.objectDatas->size(); i++) {
-        const auto &objectData = (*ctx.objectDatas)[i];
-        const auto &mat       = objectData.material;
-        const auto &mesh      = objectData.mesh;
+    for (const auto &group : *ctx.drawGroups) {
+        const auto &mat   = group.material;
+        const auto &mesh  = group.mesh;
+        const auto base   = group.base;
+        const auto count  = group.count;
 
         if (mat.material) {
             if (mesh.mesh) {
                 m_shaderManager->SetVec2(shaderName, "tiling", mat.tiling);
-                mesh.mesh->Draw(*m_shaderManager, shaderName, mat.material, i);
+                mesh.mesh->Draw(*m_shaderManager, shaderName, mat.material, base, count);
             }
         } else {
             if (mesh.mesh)
-                mesh.mesh->Draw(*m_shaderManager, shaderName, i);
+                mesh.mesh->Draw(*m_shaderManager, shaderName, base, count);
         }
     }
 

@@ -29,10 +29,10 @@ uniform mat4 lightSpaceMatrix;
 
 void main()
 {
-    vec4 worldPos      = data[gl_BaseInstance].model * vec4(aPos, 1.0);
+    vec4 worldPos      = data[gl_BaseInstance + gl_InstanceID].model * vec4(aPos, 1.0);
     FragPos            = worldPos.xyz;
 
-    Normal             = mat3(data[gl_BaseInstance].normal) * aNormal;
+    Normal             = mat3(data[gl_BaseInstance + gl_InstanceID].normal) * aNormal;
     TexCoords          = aTexCoords;
     FragPosLightSpace  = lightSpaceMatrix * worldPos;
 
