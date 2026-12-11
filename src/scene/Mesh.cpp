@@ -40,9 +40,9 @@ void Mesh::Draw(ShaderManager &shaderManager, const std::string &name, const std
     }
 }
 
-void Mesh::DrawDepthOnly() const {
+void Mesh::DrawDepthOnly(const GLuint baseInstance, const  GLuint instanceCount) const {
     if (meshRenderer)
-        meshRenderer->Draw();
+        meshRenderer->Draw(baseInstance, instanceCount);
 }
 
 

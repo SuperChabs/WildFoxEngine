@@ -32,17 +32,31 @@ void ShadowPass::Execute(FrameContext &ctx) {
 
     Setup();
 
-    auto renderSceneDepth = [&](const std::string &shaderName) {
-        for (auto &objectData: *ctx.objectDatas) {
-            const auto &mesh = objectData.mesh;
-            const auto &model = objectData.model;
+    auto renderSceneDepth = [&] {
+        const Mesh    *curMesh  = nullptr;
+        GLuint   curBase  = 0;
+        GLuint   curCount = 0;
 
-            if (!mesh.mesh)
+        for (const auto &group : *ctx.drawGroups) {
+            const Mesh *mesh = group.mesh.mesh.get();
+            if (!mesh)
                 continue;
 
-            m_shaderManager->SetMat4(shaderName, "model", model);
-            mesh.mesh->DrawDepthOnly();
+            if (mesh == curMesh) {
+                curCount += group.count;
+                continue;
+            }
+
+            if (curMesh)
+                curMesh->DrawDepthOnly(curBase, curCount);
+
+            curMesh  = mesh;
+            curBase  = group.base;
+            curCount = group.count;
         }
+
+        if (curMesh)
+            curMesh->DrawDepthOnly(curBase, curCount);
     };
 
     m_shaderManager->Bind("shadow_depth");
@@ -75,7 +89,7 @@ void ShadowPass::Execute(FrameContext &ctx) {
         m_LightSpaceMatrices[shadowIndex] = lightMatrix;
         m_shaderManager->SetMat4("shadow_depth", "lightSpaceMatrix", lightMatrix);
 
-        renderSceneDepth("shadow_depth");
+        renderSceneDepth();
     }
 
     m_shaderManager->Unbind();
@@ -107,7 +121,7 @@ void ShadowPass::Execute(FrameContext &ctx) {
         m_shaderManager->SetVec3("shadowCubeMapDepth", "lightPos", light.position);
         m_shaderManager->SetFloat("shadowCubeMapDepth", "far_plane", far);
 
-        renderSceneDepth("shadowCubeMapDepth");
+        renderSceneDepth();
     }
 
     auto &out = ctx.shadows;

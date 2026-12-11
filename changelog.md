@@ -229,4 +229,7 @@ long time no see. im in 11th Grade now and it seems not so difficult as i expect
 - prepared code for instancing 
 
 ### v0.12
-- add instancing
+- instancing is done
+
+### v0.12.1
+- add light instancing

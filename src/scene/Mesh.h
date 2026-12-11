@@ -27,7 +27,7 @@ public:
     void Draw(ShaderManager &shaderManager, const std::string &name, const std::shared_ptr<Material> &externalMaterial,
         GLuint baseInstance = 0, GLuint instanceCount = 1) const;
 
-    void DrawDepthOnly() const;
+    void DrawDepthOnly(GLuint baseInstance = 0, GLuint instanceCount = 1) const;
 
     void SetColor(const glm::vec3 &color);
 
