@@ -11,6 +11,9 @@
 #include "rendering/core/RenderStates.h"
 
 ShadowPass::ShadowPass(ShaderManager *sm) : RenderPass("ShadowPass", sm) {
+    m_shaderDepth        = m_shaderManager->GetShader("shadow_depth");
+    m_shaderCubeMapDepth = m_shaderManager->GetShader("shadowCubeMapDepth");
+
     InitializeShadowMap(MAX_DIR_SPOT_LIGHTS);
     InitializeCubeShadowMap(MAX_POINT_LIGHTS);
 }
@@ -59,7 +62,11 @@ void ShadowPass::Execute(FrameContext &ctx) {
             curMesh->DrawDepthOnly(curBase, curCount);
     };
 
-    m_shaderManager->Bind("shadow_depth");
+    // ------------------
+    // Render Flat Shadow
+    // ------------------
+
+    m_shaderManager->Bind(m_shaderDepth);
 
     const auto frustumCorners = GetFrustumCornersWS(ctx.view, ctx.projection, 0.0f, m_shadowDistance);
 
@@ -74,7 +81,7 @@ void ShadowPass::Execute(FrameContext &ctx) {
         auto &light = lightData.lightData;
 
         glBindFramebuffer(GL_FRAMEBUFFER, m_ShadowFBOs[shadowIndex]);
-        glViewport(0, 0, m_ShadowMapSize, m_ShadowMapSize);
+        glViewport(0, 0, SHADOW_MAP_SIZE, SHADOW_MAP_SIZE);
         glClear(GL_DEPTH_BUFFER_BIT);
 
         glm::mat4 lightMatrix;
@@ -87,16 +94,21 @@ void ShadowPass::Execute(FrameContext &ctx) {
             continue;
 
         m_LightSpaceMatrices[shadowIndex] = lightMatrix;
-        m_shaderManager->SetMat4("shadow_depth", "lightSpaceMatrix", lightMatrix);
+        m_shaderDepth->SetMat4("lightSpaceMatrix", lightMatrix);
 
         renderSceneDepth();
     }
 
     m_shaderManager->Unbind();
 
-    m_shaderManager->Bind("shadowCubeMapDepth");
+    // -----------------------
+    // Render Cube Map Shadows
+    // -----------------------
+
+    m_shaderManager->Bind(m_shaderCubeMapDepth);
+
     glBindFramebuffer(GL_FRAMEBUFFER, m_CubeShadowFBO);
-    glViewport(0, 0, m_ShadowMapSize, m_ShadowMapSize);
+    glViewport(0, 0, SHADOW_MAP_SIZE, SHADOW_MAP_SIZE);
     glClear(GL_DEPTH_BUFFER_BIT);
 
     for (const auto &lightData: *ctx.lightDatas) {
@@ -109,17 +121,14 @@ void ShadowPass::Execute(FrameContext &ctx) {
         if (shadowIndex < 0)
             continue;
 
-        m_shaderManager->SetInt("shadowCubeMapDepth", "layerOffset", shadowIndex);
+        m_shaderCubeMapDepth->SetInt("layerOffset", shadowIndex);
 
-        auto matrices = BuildPointSpaceMatrices(light);
-        for (int face = 0; face < 6; face++) {
-            std::string name = "shadowMatrices[" + std::to_string(face) + "]";
-            m_shaderManager->SetMat4("shadowCubeMapDepth", name, matrices[face]);
-        }
+        std::vector<glm::mat4> matrices = BuildPointSpaceMatrices(light);
+        m_shaderCubeMapDepth->SetMat4("shadowMatrices", matrices);
 
         const float far = std::max(light.radius, 100.0f);
-        m_shaderManager->SetVec3("shadowCubeMapDepth", "lightPos", light.position);
-        m_shaderManager->SetFloat("shadowCubeMapDepth", "far_plane", far);
+        m_shaderCubeMapDepth->SetVec3("lightPos",   light.position);
+        m_shaderCubeMapDepth->SetFloat("far_plane", far);
 
         renderSceneDepth();
     }
@@ -155,14 +164,6 @@ void ShadowPass::Clear() {
     }
 }
 
-void ShadowPass::SetShadowMapSize(int size) {
-    if (size == m_ShadowMapSize)
-        return;
-    m_ShadowMapSize = size;
-    Clear();
-    InitializeShadowMap(8);
-}
-
 void ShadowPass::InitializeShadowMap(int count) {
     m_ShadowFBOs.resize(count, 0);
     m_LightSpaceMatrices.resize(count, glm::mat4(1.0f));
@@ -171,7 +172,7 @@ void ShadowPass::InitializeShadowMap(int count) {
 
     glGenTextures(1, &m_ShadowMapArray);
     glBindTexture(GL_TEXTURE_2D_ARRAY, m_ShadowMapArray);
-    glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_DEPTH_COMPONENT32F, m_ShadowMapSize, m_ShadowMapSize, count);
+    glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_DEPTH_COMPONENT32F, SHADOW_MAP_SIZE, SHADOW_MAP_SIZE, count);
 
     glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
@@ -194,7 +195,7 @@ void ShadowPass::InitializeShadowMap(int count) {
             Logger::Log(LogLevel::ERROR, "ShadowPass: FBO incomplete — status " + std::to_string(status));
         else
             Logger::Log(LogLevel::INFO,
-                        "ShadowPass: shadow map FBO created (" + std::to_string(m_ShadowMapSize) + "px)");
+                        "ShadowPass: shadow map FBO created (" + std::to_string(SHADOW_MAP_SIZE) + "px)");
     }
 
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -203,7 +204,7 @@ void ShadowPass::InitializeShadowMap(int count) {
 void ShadowPass::InitializeCubeShadowMap(const int count) {
     glGenTextures(1, &m_CubeShadowMapArray);
     glBindTexture(GL_TEXTURE_CUBE_MAP_ARRAY, m_CubeShadowMapArray);
-    glTexStorage3D(GL_TEXTURE_CUBE_MAP_ARRAY, 1, GL_DEPTH_COMPONENT32F, m_ShadowMapSize, m_ShadowMapSize, count * 6);
+    glTexStorage3D(GL_TEXTURE_CUBE_MAP_ARRAY, 1, GL_DEPTH_COMPONENT32F, SHADOW_MAP_SIZE, SHADOW_MAP_SIZE, count * 6);
 
     glTexParameteri(GL_TEXTURE_CUBE_MAP_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_CUBE_MAP_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
@@ -269,7 +270,7 @@ glm::mat4 ShadowPass::BuildLightSpaceMatrix(const glm::vec3 &lightDir, const std
     const glm::mat4 rotView = glm::lookAt(glm::vec3{0.0f}, dir, up);
 
     glm::vec3 centerLS = rotView * glm::vec4{center, 1.0f};
-    const float texel = 2.0f * radius / m_ShadowMapSize;
+    const float texel = 2.0f * radius / SHADOW_MAP_SIZE;
     centerLS.x = std::floor(centerLS.x / texel) * texel;
     centerLS.y = std::floor(centerLS.y / texel) * texel;
 
@@ -299,14 +300,16 @@ glm::mat4 ShadowPass::BuildSpotLightMatrix(const c_Light &light) {
 }
 
 std::vector<glm::mat4> ShadowPass::BuildPointSpaceMatrices(const c_Light &light) {
-    const float far = std::max(light.radius, 100.0f);
+    const float far      = std::max(light.radius, 100.0f);
     const glm::mat4 proj = glm::perspective(glm::radians(90.0f), 1.0f, 1.0f, far);
-    const glm::vec3 pos = light.position;
+    const glm::vec3 pos  = light.position;
 
-    return {proj * glm::lookAt(pos, pos + glm::vec3(1, 0, 0), glm::vec3(0, -1, 0)),
-            proj * glm::lookAt(pos, pos + glm::vec3(-1, 0, 0), glm::vec3(0, -1, 0)),
-            proj * glm::lookAt(pos, pos + glm::vec3(0, 1, 0), glm::vec3(0, 0, 1)),
-            proj * glm::lookAt(pos, pos + glm::vec3(0, -1, 0), glm::vec3(0, 0, -1)),
-            proj * glm::lookAt(pos, pos + glm::vec3(0, 0, 1), glm::vec3(0, -1, 0)),
-            proj * glm::lookAt(pos, pos + glm::vec3(0, 0, -1), glm::vec3(0, -1, 0))};
+    return {
+        proj * glm::lookAt(pos, pos + glm::vec3( 1,  0,  0), glm::vec3(0, -1,  0)),
+        proj * glm::lookAt(pos, pos + glm::vec3(-1,  0,  0), glm::vec3(0, -1,  0)),
+        proj * glm::lookAt(pos, pos + glm::vec3( 0,  1,  0), glm::vec3(0,  0,  1)),
+        proj * glm::lookAt(pos, pos + glm::vec3( 0, -1,  0), glm::vec3(0,  0, -1)),
+        proj * glm::lookAt(pos, pos + glm::vec3( 0,  0,  1), glm::vec3(0, -1,  0)),
+        proj * glm::lookAt(pos, pos + glm::vec3( 0,  0, -1), glm::vec3(0, -1,  0))
+    };
 }

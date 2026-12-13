@@ -9,7 +9,10 @@
 #include "DebugPass.h"
 
 DebugPass::DebugPass(TextureManager *tm, ShaderManager *sm)
-    : RenderPass("DebugPass", sm), m_textureManager(tm), m_shaderManager(sm) {
+        : RenderPass("DebugPass", sm), m_textureManager(tm), m_shaderManager(sm) {
+    m_shaderPhysicsDebug = m_shaderManager->GetShader("aabbDebug");
+    m_shaderIcon         = m_shaderManager->GetShader("icon");
+
     m_physicsDebugSystem = std::make_unique<PhysicsDebugRenderSystem>();
     m_iconRenderSystem = std::make_unique<IconRenderSystem>(tm);
 }
@@ -18,7 +21,7 @@ void DebugPass::Setup() {
 }
 
 void DebugPass::Execute(FrameContext &ctx) {
-    m_physicsDebugSystem->Update(ctx, *m_shaderManager, "aabbDebug");
+    m_physicsDebugSystem->Update(ctx, *m_shaderManager, m_shaderPhysicsDebug);
 
-    m_iconRenderSystem->Update(ctx, *m_shaderManager, "icon");
+    m_iconRenderSystem->Update(ctx, *m_shaderManager, m_shaderIcon);
 }

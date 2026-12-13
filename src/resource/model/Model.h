@@ -72,11 +72,11 @@ public:
      * Meshes are drawn in insertion order. Null meshes are skipped.
      *
      * @param shaderManager Manager that provides access to shaders.
-     * @param shaderName    Name of the shader registered in @p shaderManager.
+     * @param shader Shader
      * @note The node hierarchy (rootNode, ModelNode::localTransform) is not used
      *       here; every mesh is drawn with whatever transform it has itself.
      */
-    void Draw(ShaderManager &shaderManager, const std::string &shaderName) const;
+    void Draw(ShaderManager &shaderManager, ShaderObj *shader) const;
 
     /// @name Setters
     /// @{

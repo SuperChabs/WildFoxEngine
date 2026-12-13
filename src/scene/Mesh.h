@@ -21,10 +21,10 @@ public:
 
     Mesh(MeshRenderer *rendererPtr, Material *materialPtr);
 
-    void Draw(ShaderManager &shaderManager, const std::string &name, GLuint baseInstance = 0,
+    void Draw(ShaderManager &shaderManager, ShaderObj *shader, GLuint baseInstance = 0,
         GLuint instanceCount = 1) const;
 
-    void Draw(ShaderManager &shaderManager, const std::string &name, const std::shared_ptr<Material> &externalMaterial,
+    void Draw(ShaderManager &shaderManager, ShaderObj *shader, const std::shared_ptr<Material> &externalMaterial,
         GLuint baseInstance = 0, GLuint instanceCount = 1) const;
 
     void DrawDepthOnly(GLuint baseInstance = 0, GLuint instanceCount = 1) const;

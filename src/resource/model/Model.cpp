@@ -21,8 +21,8 @@ void Model::AddMesh(const std::shared_ptr<Mesh>& mesh) {
     meshes.push_back(mesh);
 }
 
-void Model::Draw(ShaderManager &shaderManager, const std::string &shaderName) const {
+void Model::Draw(ShaderManager &shaderManager, ShaderObj *shader) const {
     for (auto &mesh: meshes)
         if (mesh)
-            mesh->Draw(shaderManager, shaderName);
+            mesh->Draw(shaderManager, shader);
 }

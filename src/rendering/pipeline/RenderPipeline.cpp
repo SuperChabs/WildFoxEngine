@@ -16,17 +16,19 @@ RenderPipeline::RenderPipeline(std::string n, ShaderManager *sm,TextureManager *
     m_gpuLightUBO->CreateUBO(sizeof(GpuDataLight));
     m_gpuLightUBO->BindBufferBaseToBindingPoint(GPU_LIGHT_UBO_SLOT);
 
+    if (sizeof(GpuDataLight) != m_shaderManager->GetUniformBLockSize("basic", "LightBlock"))
+        Logger::Log(LogLevel::ERROR, "size of GpuLight != size of GpuLight in shader");
+
     // init CameraUBO, reserve memory and bind
     m_gpuCameraUBO = std::make_unique<UniformBufferObject>();
     m_gpuCameraUBO->CreateUBO(sizeof(GpuCamera));
     m_gpuCameraUBO->BindBufferBaseToBindingPoint(GPU_CAMERA_UBO_SLOT);
 
+    if (sizeof(GpuCamera) != m_shaderManager->GetUniformBLockSize("basic", "CameraBlock"))
+        Logger::Log(LogLevel::ERROR, "size of GpuCamera != size of GpuCamera in shader");
+
     m_SSBO = std::make_unique<ShaderStorageBufferObject>(GPU_INSTANCE_SSBO_SLOT);
     m_SSBO->CreateSSBO(sizeof(GpuInstanceData) * 32, GL_DYNAMIC_DRAW);
-
-    if (sizeof(GpuDataLight) != m_shaderManager->GetUniformBLockSize("basic", "LightBlock"))
-        Logger::Log(LogLevel::ERROR, "size of GpuLight != size of GpuLight in shader");
-
 }
 
 void RenderPipeline::Execute(const GpuCamera &camera, int width, int height, RenderDebugSettings *settings) {

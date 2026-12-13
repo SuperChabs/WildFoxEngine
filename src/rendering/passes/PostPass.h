@@ -54,6 +54,8 @@ struct DitherSettings {
  * Reads ctx.sceneColor and writes to ctx.targetFBO with an ordered-dither look.
  */
 class PostPass : public RenderPass {
+    ShaderObj *m_shader{};
+
     GLuint m_emptyVAO = 0; // fullscreen triangle is generated from gl_VertexID, but core profile needs a bound VAO
 
     DitherSettings m_settings;

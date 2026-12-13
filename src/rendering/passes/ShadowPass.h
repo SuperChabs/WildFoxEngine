@@ -10,19 +10,23 @@
 #include "ECS/components/Light.h"
 
 class ShadowPass : public RenderPass {
-    std::vector<GLuint> m_ShadowFBOs;
-    GLuint m_CubeShadowFBO = 0;
-    GLuint m_ShadowMapArray = 0;
-    GLuint m_CubeShadowMapArray = 0;
-    int m_ShadowMapSize = 2048;
+    ShaderObj *m_shaderDepth{};
+    ShaderObj *m_shaderCubeMapDepth{};
 
+    std::vector<GLuint>    m_ShadowFBOs;
     std::vector<glm::mat4> m_LightSpaceMatrices;
+
+    GLuint m_CubeShadowFBO      = 0;
+    GLuint m_ShadowMapArray     = 0;
+    GLuint m_CubeShadowMapArray = 0;
 
     float m_OrthoSize      = 30.0f;
     float m_NearPlane      = 1.0f;
     float m_FarPlane       = 100.0f;
     float m_shadowDistance = 80.0f;
     float m_casterMargin   = 50.0f;
+
+    constexpr static int SHADOW_MAP_SIZE = 2048;
 
 public:
     explicit ShadowPass(ShaderManager *sm);
@@ -32,9 +36,8 @@ public:
     void Execute(FrameContext &ctx) override;
     void Clear();
 
-    int GetShadowMapSize() const { return m_ShadowMapSize; }
+    [[nodiscard]] static int GetShadowMapSize() { return SHADOW_MAP_SIZE; }
 
-    void SetShadowMapSize(int size);
     void SetOrthoSize(const float size) { m_OrthoSize = size; }
     void SetFarPlane(const float farP)  { m_FarPlane = farP; }
 

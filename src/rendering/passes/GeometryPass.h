@@ -5,6 +5,8 @@
 #include "resource/shader/ShaderManager.h"
 
 class GeometryPass : public RenderPass {
+    ShaderObj *m_shader{};
+
     bool m_enableWireframe = false;
 
 public:

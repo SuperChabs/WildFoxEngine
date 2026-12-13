@@ -10,8 +10,8 @@
 static constexpr int SHADOW_MAP_TEXTURE_SLOT = 6;
 static constexpr int CUBE_SHADOW_MAP_TEXTURE_SLOT = 4;
 
-GeometryPass::GeometryPass(ShaderManager *sm)
-    : RenderPass("GeometryPass", sm){
+GeometryPass::GeometryPass(ShaderManager *sm) : RenderPass("GeometryPass", sm) {
+    m_shader = m_shaderManager->GetShader("basic");
 }
 
 void GeometryPass::Setup() {
@@ -34,32 +34,28 @@ void GeometryPass::Execute(FrameContext &ctx) {
 
     BindTarget(ctx.sceneFBO, ctx.width, ctx.height);
 
-    const std::string shaderName = "basic";
-
-    m_shaderManager->Bind(shaderName);
+    m_shaderManager->Bind(m_shader);
 
     bool shadowsEnabled = false;
 
-    for (int i = 0; i < ctx.shadows.lightMatrices->size(); i++)
-        m_shaderManager->SetMat4(
-            shaderName, "lightSpaceMatrices[" + std::to_string(i) + "]", ctx.shadows.lightMatrices->at(i));
+    m_shader->SetMat4("lightSpaceMatrices", *ctx.shadows.lightMatrices);
 
     if (ctx.shadows.dirSpotArray != 0) {
         shadowsEnabled = true;
-        m_shaderManager->SetBool(shaderName, "shadowsEnabled", true);
+        m_shader->SetBool("shadowsEnabled", true);
 
-        m_shaderManager->SetInt(shaderName, "shadowMapArray", SHADOW_MAP_TEXTURE_SLOT);
+        m_shader->SetInt("shadowMapArray", SHADOW_MAP_TEXTURE_SLOT);
         glActiveTexture(GL_TEXTURE0 + SHADOW_MAP_TEXTURE_SLOT);
         glBindTexture(GL_TEXTURE_2D_ARRAY, ctx.shadows.dirSpotArray);
 
-        m_shaderManager->SetInt(shaderName, "shadowCubeArray", CUBE_SHADOW_MAP_TEXTURE_SLOT);
-        m_shaderManager->SetFloat(shaderName, "pointLightFarPlane", 100.0f);
+        m_shader->SetInt("shadowCubeArray", CUBE_SHADOW_MAP_TEXTURE_SLOT);
+        m_shader->SetFloat("pointLightFarPlane", 100.0f);
         glActiveTexture(GL_TEXTURE0 +  CUBE_SHADOW_MAP_TEXTURE_SLOT);
         glBindTexture(GL_TEXTURE_CUBE_MAP_ARRAY, ctx.shadows.cubeArray);
     }
 
     if (!shadowsEnabled)
-        m_shaderManager->SetBool(shaderName, "shadowsEnabled", false);
+        m_shader->SetBool("shadowsEnabled", false);
 
     // ----------------------------------
     // Translating CpuLight into GpuLight
@@ -101,12 +97,12 @@ void GeometryPass::Execute(FrameContext &ctx) {
 
         if (mat.material) {
             if (mesh.mesh) {
-                m_shaderManager->SetVec2(shaderName, "tiling", mat.tiling);
-                mesh.mesh->Draw(*m_shaderManager, shaderName, mat.material, base, count);
+                m_shader->SetVec2("tiling", mat.tiling);
+                mesh.mesh->Draw(*m_shaderManager, m_shader, mat.material, base, count);
             }
         } else {
             if (mesh.mesh)
-                mesh.mesh->Draw(*m_shaderManager, shaderName, base, count);
+                mesh.mesh->Draw(*m_shaderManager, m_shader, base, count);
         }
     }
 

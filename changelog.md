@@ -233,3 +233,6 @@ long time no see. im in 11th Grade now and it seems not so difficult as i expect
 
 ### v0.12.1
 - add light instancing
+
+### v0.13
+- update `ShaderObj`

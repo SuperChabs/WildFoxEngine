@@ -20,7 +20,7 @@ public:
 
     PhysicsDebugRenderSystem();
 
-    void Update(FrameContext &ctx, ShaderManager &shaderManager, const std::string &shaderName) const;
+    void Update(FrameContext &ctx, ShaderManager &shaderManager, ShaderObj *shader) const;
 
     struct DebugMesh {
         std::vector<glm::vec3> tris, lines, points;

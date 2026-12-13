@@ -21,7 +21,7 @@ public:
 
     Material &operator=(const Material &other);
 
-    void Bind(ShaderManager &shaderManager, const std::string &shaderName) const;
+    void Bind(ShaderManager &shaderManager, ShaderObj *shader) const;
 
     void Unbind() const;
 

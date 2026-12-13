@@ -42,13 +42,13 @@ Material &Material::operator=(const Material &other) {
     return *this;
 }
 
-void Material::Bind(ShaderManager &shaderManager, const std::string &shaderName) const {
-    shaderManager.Bind(shaderName);
+void Material::Bind(ShaderManager &shaderManager, ShaderObj *shader) const {
+    shaderManager.Bind(shader);
 
-    shaderManager.SetBool(shaderName, "useColor", useColor);
+    shader->SetBool( "useColor", useColor);
 
     if (useColor) {
-        shaderManager.SetVec3(shaderName, "material.color", color);
+        shader->SetVec3("material.color", color);
     } else {
         unsigned int diffuseNr = 1;
         unsigned int specularNr = 1;
@@ -67,7 +67,7 @@ void Material::Bind(ShaderManager &shaderManager, const std::string &shaderName)
             else if (texType == "texture_height")   number = std::to_string(heightNr++);
 
             std::string uniformName = "material." + texType.append(number);
-            shaderManager.SetInt(shaderName, uniformName, i);
+            shader->SetInt(uniformName, i);
             glBindTexture(GL_TEXTURE_2D, textures[i].id);
         }
 

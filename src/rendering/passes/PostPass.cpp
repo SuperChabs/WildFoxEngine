@@ -20,6 +20,7 @@ static glm::vec3 Hex(const unsigned int rgb) {
 }
 
 PostPass::PostPass(ShaderManager *sm) : RenderPass("PostPass", sm), m_settings(MakePreset(DitherStyle::PS1)) {
+    m_shader = m_shaderManager->GetShader("post_dither");
     glGenVertexArrays(1, &m_emptyVAO);
 }
 
@@ -50,32 +51,31 @@ void PostPass::Execute(FrameContext &ctx) {
 
     BindTarget(ctx.targetFBO, ctx.width, ctx.height);
 
-    const std::string shaderName = "post_dither";
     const auto &s = m_settings;
 
-    m_shaderManager->Bind(shaderName);
-    m_shaderManager->SetInt(shaderName, "sceneColor", SCENE_COLOR_SLOT);
-    m_shaderManager->SetVec2(shaderName, "screenSize", glm::vec2(ctx.width, ctx.height));
+    m_shaderManager->Bind(m_shader);
+    m_shader->SetInt("sceneColor", SCENE_COLOR_SLOT);
+    m_shader->SetVec2( "screenSize", glm::vec2(ctx.width, ctx.height));
 
-    m_shaderManager->SetFloat(shaderName, "virtualHeight", s.virtualHeight);
-    m_shaderManager->SetInt(shaderName, "mode", static_cast<int>(s.mode));
-    m_shaderManager->SetFloat(shaderName, "colorLevels", static_cast<float>((1 << std::clamp(s.colorBits, 1, 8)) - 1));
-    m_shaderManager->SetFloat(shaderName, "ditherSpread", s.ditherSpread);
+    m_shader->SetFloat("virtualHeight", s.virtualHeight);
+    m_shader->SetInt("mode", static_cast<int>(s.mode));
+    m_shader->SetFloat("colorLevels", static_cast<float>((1 << std::clamp(s.colorBits, 1, 8)) - 1));
+    m_shader->SetFloat("ditherSpread", s.ditherSpread);
 
     const int paletteSize = std::min(static_cast<int>(s.palette.size()), MAX_PALETTE);
-    m_shaderManager->SetInt(shaderName, "paletteSize", paletteSize);
+    m_shader->SetInt("paletteSize", paletteSize);
     for (int i = 0; i < paletteSize; i++)
-        m_shaderManager->SetVec3(shaderName, "palette[" + std::to_string(i) + "]", s.palette[i]);
+        m_shader->SetVec3("palette[" + std::to_string(i) + "]", s.palette[i]);
 
-    m_shaderManager->SetFloat(shaderName, "exposure", s.exposure);
-    m_shaderManager->SetFloat(shaderName, "contrast", s.contrast);
-    m_shaderManager->SetFloat(shaderName, "gamma", s.gamma);
-    m_shaderManager->SetFloat(shaderName, "vignette", s.vignette);
+    m_shader->SetFloat("exposure", s.exposure);
+    m_shader->SetFloat("contrast", s.contrast);
+    m_shader->SetFloat("gamma", s.gamma);
+    m_shader->SetFloat("vignette", s.vignette);
 
-    m_shaderManager->SetFloat(shaderName, "outlineThreshold", s.outlineThreshold);
-    m_shaderManager->SetVec3(shaderName, "outlineColor", s.outlineColor);
+    m_shader->SetFloat("outlineThreshold", s.outlineThreshold);
+    m_shader->SetVec3("outlineColor", s.outlineColor);
 
-    m_shaderManager->SetFloat(shaderName, "pixelGrid", s.pixelGrid);
+    m_shader->SetFloat("pixelGrid", s.pixelGrid);
 
     glActiveTexture(GL_TEXTURE0 + SCENE_COLOR_SLOT);
     glBindTexture(GL_TEXTURE_2D, ctx.sceneColor);

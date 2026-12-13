@@ -18,6 +18,9 @@
  * @brief
  */
 class DebugPass : public RenderPass {
+    ShaderObj *m_shaderPhysicsDebug{};
+    ShaderObj *m_shaderIcon{};
+
     std::unique_ptr<PhysicsDebugRenderSystem> m_physicsDebugSystem;
     std::unique_ptr<IconRenderSystem>         m_iconRenderSystem;
 

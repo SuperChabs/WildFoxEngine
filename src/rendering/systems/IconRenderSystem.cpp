@@ -37,10 +37,10 @@ IconRenderSystem::IconRenderSystem(TextureManager *tm)
     SetupQuad();
 }
 
-void IconRenderSystem::Update(FrameContext &ctx, ShaderManager &shaderManager, const std::string &shaderName) const {
+void IconRenderSystem::Update(FrameContext &ctx, ShaderManager &shaderManager, ShaderObj *shader) const {
     if (!m_textureManager) return;
 
-    shaderManager.Bind(shaderName);
+    shaderManager.Bind(shader);
 
     RenderStates::Get().SetBlendState(BlendType::BLEND_ALPHA);
 
@@ -77,11 +77,11 @@ void IconRenderSystem::Update(FrameContext &ctx, ShaderManager &shaderManager, c
 
         model = glm::scale(model, glm::vec3(icon.scale));
 
-        shaderManager.SetMat4(shaderName, "model", model);
+        shader->SetMat4("model", model);
 
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, icon.textureID);
-        shaderManager.SetInt(shaderName, "iconTexture", 0);
+        shader->SetInt("iconTexture", 0);
 
         m_quadVAO->Bind();
         glDrawArrays(GL_TRIANGLES, 0, 6);

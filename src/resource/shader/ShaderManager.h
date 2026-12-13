@@ -7,32 +7,22 @@
 #include <glad/glad.h>
 #include <glm/glm.hpp>
 
-#include "ShaderLoader.h"
 #include "ShaderConfigLoader.h"
-
-struct ShaderObj {
-    GLuint ID;
-    std::string name;
-
-    [[nodiscard]] bool IsValid() const { return ID != 0; }
-
-    bool operator ==(const ShaderObj &other) const {
-        return this->name == other.name && this->ID == other.ID;
-    }
-};
+#include "ShaderLoader.h"
+#include "ShaderObject.h"
 
 class ShaderManager {
-    ShaderConfigLoader scl;
-    ShaderSource source;
+    using SHADER_MAP = std::unordered_map<std::string, std::unique_ptr<ShaderObj>>;
 
-    std::unordered_map<std::string, std::unique_ptr<ShaderObj>> shaders;
+    ShaderConfigLoader m_scl;
+    ShaderSource       m_source;
+    SHADER_MAP         m_shaders;
 
-    std::string runtimePath = "../assets/shaders/";
-    std::string sourcePath = "../assets/shaders/";
+    GLuint             m_currentShader = 0;
 
-    std::string shaderConfigsFilePath = "../assets/configs/shaders.json";
-
-    GLuint currentShader = 0;
+    constexpr static auto RUNTIME_PATH             = "../assets/shaders/";
+    constexpr static auto SOURCE_PATH              = "../assets/shaders/";
+    constexpr static auto SHADER_CONFIGS_FILE_PATH = "../assets/configs/shaders.json";
 
 public:
     ~ShaderManager();
@@ -42,8 +32,12 @@ public:
     void ReloadAll();
     void UnLoad(const std::string &name);
 
+    void Bind(const ShaderObj *shader);
+
     void Bind(const std::string &name);
-    void BindUniformBlockToBindingPoint(const std::string &name, const std::string &uniformBlockName, GLuint bindingPoint) const;
+    void BindUniformBlockToBindingPoint(const std::string &name, const std::string &uniformBlockName,
+        GLuint bindingPoint) const;
+
     void Unbind();
 
     void ClearAll();
@@ -57,15 +51,12 @@ public:
     void SetMat4(const std::string &shaderName,  const std::string &variableName, const glm::mat4 &m) const;
 
     GLuint GetUniformBlockIndex(const std::string &name, const std::string &uniformBlockName) const;
-    size_t GetUniformBLockSize(const std::string &name, const std::string &uniformBlockName)  const;
+    size_t GetUniformBLockSize(const std::string &name,  const std::string &uniformBlockName) const;
 
     ShaderObj *GetShader(const std::string &name) const;
+    const SHADER_MAP &GetShaderMap() /*--------*/ const { return m_shaders;        }
+    GLuint GetCurrentShader() /*---------------*/ const { return m_currentShader;  }
+    size_t GetCount() /*-----------------------*/ const { return m_shaders.size(); }
 
-    GLuint GetCurrentShader();
-
-    size_t GetCount();
-
-    const std::unordered_map<std::string, std::unique_ptr<ShaderObj>> &GetShaderMap() const;
-
-    bool IsShaderValid(const std::string &name) const;
+    bool IsShaderValid(const std::string &name)   const { return GetShader(name)->IsValid(); }
 };

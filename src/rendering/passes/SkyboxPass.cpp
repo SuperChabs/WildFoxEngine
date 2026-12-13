@@ -4,6 +4,7 @@
 
 SkyboxPass::SkyboxPass(ShaderManager *sm, const GLuint vao, const GLuint cubeMap)
     : RenderPass("SkyboxPass", sm), m_skyboxVAO(vao), m_cubeMapTexture(cubeMap) {
+    m_shader = m_shaderManager->GetShader("skybox");
 }
 
 void SkyboxPass::Setup() {
@@ -17,7 +18,7 @@ void SkyboxPass::Execute(FrameContext &ctx) {
 
     Setup();
 
-    m_shaderManager->Bind("skybox");
+    m_shaderManager->Bind(m_shader);
 
     BindTarget(ctx.sceneFBO, ctx.width, ctx.height);
 

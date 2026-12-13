@@ -6,6 +6,8 @@
 #include "resource/shader/ShaderManager.h"
 
 class SkyboxPass : public RenderPass {
+    ShaderObj *m_shader{};
+
     GLuint m_skyboxVAO = 0;
     GLuint m_cubeMapTexture = 0;
 

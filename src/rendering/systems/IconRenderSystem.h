@@ -20,7 +20,7 @@ class IconRenderSystem {
 public:
     explicit IconRenderSystem(TextureManager *tm);
 
-    void Update(FrameContext &ctx, ShaderManager &shaderManager, const std::string &shaderName) const;
+    void Update(FrameContext &ctx, ShaderManager &shaderManager, ShaderObj *shader) const;
 
 private:
     void SetupQuad();

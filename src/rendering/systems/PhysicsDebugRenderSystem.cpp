@@ -24,15 +24,14 @@ PhysicsDebugRenderSystem::PhysicsDebugRenderSystem() {
     SetupBuffers();
 }
 
-void PhysicsDebugRenderSystem::Update(FrameContext &ctx, ShaderManager &shaderManager,
-        const std::string &shaderName) const {
+void PhysicsDebugRenderSystem::Update(FrameContext &ctx, ShaderManager &shaderManager, ShaderObj *shader) const {
     if (!m_enabled) return;
 
     RenderStates::Get().SetBlendState(BlendType::BLEND_ALPHA);
     glEnable(GL_PROGRAM_POINT_SIZE);
 
-    shaderManager.Bind(shaderName);
-    shaderManager.SetFloat(shaderName, "pointSize", pointPx);
+    shaderManager.Bind(shader);
+    shader->SetFloat("pointSize", pointPx);
 
     // some modern c++ shit
     // c - collider component
@@ -50,19 +49,19 @@ void PhysicsDebugRenderSystem::Update(FrameContext &ctx, ShaderManager &shaderMa
         const auto &[fill, edge, vertex] = c.isTrigger ? triggerPalette : solidPalette;
 
         glDepthMask(GL_FALSE);
-        shaderManager.SetInt(shaderName, "roundPoint", 0);
-        shaderManager.SetVec3(shaderName, "color", fill);
-        shaderManager.SetFloat(shaderName, "alpha", fillAlpha);
+        shader->SetInt("roundPoint", 0);
+        shader->SetVec3("color", fill);
+        shader->SetFloat("alpha", fillAlpha);
         Draw(GL_TRIANGLES, mesh.tris);
         glDepthMask(GL_TRUE);
 
-        shaderManager.SetVec3(shaderName, "color", edge);
-        shaderManager.SetFloat(shaderName, "alpha", edgeAlpha);
+        shader->SetVec3("color", edge);
+        shader->SetFloat("alpha", edgeAlpha);
         Draw(GL_LINES, mesh.lines);
 
-        shaderManager.SetInt(shaderName, "roundPoint", 1);
-        shaderManager.SetVec3(shaderName, "color", vertex);
-        shaderManager.SetFloat(shaderName, "alpha", 1.0f);
+        shader->SetInt("roundPoint", 1);
+        shader->SetVec3("color", vertex);
+        shader->SetFloat("alpha", 1.0f);
         Draw(GL_POINTS, mesh.points);
     }
 
