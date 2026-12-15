@@ -3,8 +3,8 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
 
+#include "../../rendering/Light.h"
 #include "Transform.h"
-#include "scene/Light.h"
 
 struct c_Light {
     LightType type = LightType::DIRECTIONAL;

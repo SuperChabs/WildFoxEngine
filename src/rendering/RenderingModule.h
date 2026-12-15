@@ -7,11 +7,11 @@
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 
+#include "ECS/World.h"
+#include "Skybox.h"
 #include "core/IModule.h"
 #include "core/ModuleManager.h"
 #include "rendering/Renderer.h"
-#include "scene/Skybox.h"
-#include "ECS/World.h"
 #include "resource/ResourceModule.h"
 
 /// @file RenderingModule.h

@@ -9,13 +9,13 @@ bool ResourceModule::OnInitialize() {
         textureManager = std::make_unique<TextureManager>();
         Logger::Log(LogLevel::DEBUG, "  TextureManager created");
 
-        materialManager = std::make_unique<MaterialManager>(textureManager.get());
-        Logger::Log(LogLevel::DEBUG, "  MaterialManager created");
-
         shaderManager = std::make_unique<ShaderManager>();
         Logger::Log(LogLevel::DEBUG, "  ShaderManager created");
         Logger::Log(LogLevel::DEBUG, "  ShaderManager address: " +
                                      std::to_string(reinterpret_cast<uintptr_t>(shaderManager.get())));
+
+        materialManager = std::make_unique<MaterialManager>(textureManager.get(), shaderManager.get());
+        Logger::Log(LogLevel::DEBUG, "  MaterialManager created");
 
         modelManager = std::make_unique<ModelManager>(materialManager.get());
         Logger::Log(LogLevel::DEBUG, "  ModelManager created");

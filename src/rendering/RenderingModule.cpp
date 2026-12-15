@@ -111,8 +111,7 @@ bool RenderingModule::LoadResources() const {
 
         return true;
     } catch (const std::exception &e) {
-        Logger::Log(LogLevel::ERROR,
-                    "Exception loading resources: " + std::string(e.what()));
+        Logger::Log(LogLevel::ERROR, "Exception loading resources: " + std::string(e.what()));
         return false;
     }
 }
@@ -164,13 +163,11 @@ bool RenderingModule::CreateRenderer() {
         Logger::Log(LogLevel::DEBUG, "  - ShaderManager: " +
                                      std::to_string(
                                          reinterpret_cast<uintptr_t>(resourceModule->GetShaderManager())));
-        Logger::Log(LogLevel::DEBUG, "  - ECSWorld: " +
-                                     std::to_string(reinterpret_cast<uintptr_t>(ecsWorld)));
+        Logger::Log(LogLevel::DEBUG, "  - ECSWorld: " + std::to_string(reinterpret_cast<uintptr_t>(ecsWorld)));
 
         return true;
     } catch (const std::exception &e) {
-        Logger::Log(LogLevel::ERROR,
-                    "Exception creating renderer: " + std::string(e.what()));
+        Logger::Log(LogLevel::ERROR, "Exception creating renderer: " + std::string(e.what()));
         return false;
     }
 }

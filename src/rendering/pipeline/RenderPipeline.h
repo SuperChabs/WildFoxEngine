@@ -29,6 +29,9 @@ class RenderPipeline {
     std::vector<GpuInstanceData> m_instanceDatas{};
 
     std::vector<DrawGroup> m_drawGroups{};
+    std::vector<DrawGroup> m_transparentGroups{};
+
+    std::vector<std::pair<ObjectData, float>> m_transparentDatas{};
 
 protected:
     std::string     m_name;

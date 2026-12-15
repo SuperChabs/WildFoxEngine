@@ -6,24 +6,24 @@
 #include <glm/glm.hpp>
 #include <nlohmann/json.hpp>
 
+#include "rendering/core/RenderStates.h"
 #include "resource/texture/TextureManager.h"
 
 using json = nlohmann::json;
 
 struct MaterialConfig {
-    std::string name;
-    std::string type;
-    glm::vec3 color;
+    std::string name       = "";
+    std::string shaderName = "";
+    std::string type       = "";
 
-    std::string diffusePath;
-    std::string specularPath;
-    std::string normalPath;
-    std::string heightPath;
+    std::string diffusePath  = "";
+    std::string specularPath = "";
+    std::string normalPath   = "";
+    std::string heightPath   = "";
 
-    MaterialConfig()
-        : name(""), type(""), color(1.0f),
-          diffusePath(""), specularPath(""), normalPath(""), heightPath("") {
-    }
+    glm::vec3 color{1.0f};
+
+    RenderParams params{};
 };
 
 class MaterialConfigLoader {
@@ -32,8 +32,11 @@ class MaterialConfigLoader {
 public:
     const std::vector<MaterialConfig> &LoadMaterialConfigs(TextureManager &textureManager, const std::string &path);
 
-    const std::vector<MaterialConfig> &GetConfigs() const;
+    const std::vector<MaterialConfig> &GetConfigs() const { return materialConfigs; }
 
 private:
-    glm::vec3 ParseColor(const json &colorArray);
+    static glm::vec3  ParseColor(const json &colorArray);
+    static DepthType  ParseDepth(const std::string &value, const std::string &materialName);
+    static RasterType ParseCull(const std::string &value,  const std::string &materialName);
+    static BlendType  ParseBlend(const std::string &value, const std::string &materialName);
 };

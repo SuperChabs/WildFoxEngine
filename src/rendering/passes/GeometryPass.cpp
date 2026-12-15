@@ -10,19 +10,11 @@
 static constexpr int SHADOW_MAP_TEXTURE_SLOT = 6;
 static constexpr int CUBE_SHADOW_MAP_TEXTURE_SLOT = 4;
 
-GeometryPass::GeometryPass(ShaderManager *sm) : RenderPass("GeometryPass", sm) {
+GeometryPass::GeometryPass(ShaderManager *sm) : GeometryPass("GeometryPass", sm, false) {}
+
+GeometryPass::GeometryPass(const std::string &name, ShaderManager *sm, const bool transparent)
+    : RenderPass(name, sm), m_transparent(transparent) {
     m_shader = m_shaderManager->GetShader("basic");
-}
-
-void GeometryPass::Setup() {
-    RenderStates::Get().SetDepthState(DepthType::DEPTH_DEFAULT);
-
-    if (m_enableWireframe)
-        RenderStates::Get().SetRasterState(RasterType::RASTER_WIREFRAME);
-    else
-        RenderStates::Get().SetRasterState(RasterType::RASTER_DEFAULT);
-
-    RenderStates::Get().SetBlendState(BlendType::BLEND_OPAQUE);
 }
 
 void GeometryPass::Execute(FrameContext &ctx) {
@@ -30,44 +22,54 @@ void GeometryPass::Execute(FrameContext &ctx) {
 
     EnableWireframe(ctx.settings->enableWireframe);
 
-    Setup();
-
     BindTarget(ctx.sceneFBO, ctx.width, ctx.height);
 
-    m_shaderManager->Bind(m_shader);
+    PrepareData(ctx);
+    PassGeneralData(ctx);
+    RenderGeometry(ctx, m_transparent ? *ctx.transparentGroups : *ctx.drawGroups);
 
-    bool shadowsEnabled = false;
+    m_shaderManager->Unbind();
 
-    m_shader->SetMat4("lightSpaceMatrices", *ctx.shadows.lightMatrices);
+    glActiveTexture(GL_TEXTURE0 + SHADOW_MAP_TEXTURE_SLOT);
+    glBindTexture(GL_TEXTURE_2D_ARRAY, 0);
+    glActiveTexture(GL_TEXTURE0 + CUBE_SHADOW_MAP_TEXTURE_SLOT);
+    glBindTexture(GL_TEXTURE_CUBE_MAP_ARRAY, 0);
+}
 
+void GeometryPass::PassGeneralData(const FrameContext &ctx) const {
     if (ctx.shadows.dirSpotArray != 0) {
-        shadowsEnabled = true;
-        m_shader->SetBool("shadowsEnabled", true);
-
-        m_shader->SetInt("shadowMapArray", SHADOW_MAP_TEXTURE_SLOT);
         glActiveTexture(GL_TEXTURE0 + SHADOW_MAP_TEXTURE_SLOT);
         glBindTexture(GL_TEXTURE_2D_ARRAY, ctx.shadows.dirSpotArray);
-
-        m_shader->SetInt("shadowCubeArray", CUBE_SHADOW_MAP_TEXTURE_SLOT);
-        m_shader->SetFloat("pointLightFarPlane", 100.0f);
-        glActiveTexture(GL_TEXTURE0 +  CUBE_SHADOW_MAP_TEXTURE_SLOT);
+        glActiveTexture(GL_TEXTURE0 + CUBE_SHADOW_MAP_TEXTURE_SLOT);
         glBindTexture(GL_TEXTURE_CUBE_MAP_ARRAY, ctx.shadows.cubeArray);
     }
 
-    if (!shadowsEnabled)
-        m_shader->SetBool("shadowsEnabled", false);
+    // pass lights data into shader programs
+    ctx.gpuLightUBO->SetBufferData(0, &m_gpuDataLight);
+}
 
-    // ----------------------------------
-    // Translating CpuLight into GpuLight
-    // ----------------------------------
+void GeometryPass::PassSpecificData(const FrameContext &ctx, ShaderObj *shader) const {
+    shader->SetMat4("lightSpaceMatrices", *ctx.shadows.lightMatrices);
+
+    const bool shadowsEnabled = m_castShadows && ctx.shadows.dirSpotArray != 0;
+    shader->SetBool("shadowsEnabled", shadowsEnabled);
+
+    if (shadowsEnabled) {
+        shader->SetInt("shadowMapArray", SHADOW_MAP_TEXTURE_SLOT);
+        shader->SetInt("shadowCubeArray", CUBE_SHADOW_MAP_TEXTURE_SLOT);
+        shader->SetFloat("pointLightFarPlane", 100.0f);
+    }
+}
+
+void GeometryPass::PrepareData(const FrameContext &ctx) {
     int lightIndex = 0;
-    GpuDataLight gpuDataLight{};
-    auto &gpuLights = gpuDataLight.lights;
+    auto &gpuLights = m_gpuDataLight.lights;
 
+    // Translating CpuLight into GpuLight
     for (auto &lightData : *ctx.lightDatas) {
         auto &light     = lightData.lightData;
 
-        const int8_t shadowIndex = lightData.shadowIndex;
+        const int16_t shadowIndex = lightData.shadowIndex;
 
         using namespace glm;
         gpuLights[lightIndex].ambient_linear        = vec4{light.ambient  * light.intensity, light.linear};
@@ -81,43 +83,47 @@ void GeometryPass::Execute(FrameContext &ctx) {
         lightIndex++;
     }
 
-    gpuDataLight.numLights = lightIndex;
+    m_gpuDataLight.numLights = lightIndex;
+}
 
-    // pass lights data into shader programs
-    ctx.gpuLightUBO->SetBufferData(0, &gpuDataLight);
+void GeometryPass::RenderGeometry(const FrameContext &ctx, const std::vector<DrawGroup> &groups) const {
+    ShaderObj   *currentShader = nullptr;
+    RenderParams currentParams{};
+    bool         statesSet = false;
 
-    // ---------------
-    // Render geometry
-    // ---------------
-    for (const auto &group : *ctx.drawGroups) {
-        const auto &mat   = group.material;
-        const auto &mesh  = group.mesh;
-        const auto base   = group.base;
-        const auto count  = group.count;
+    for (const auto &group : groups) {
+        const auto &mat    = group.material;
+        const auto &mesh   = group.mesh;
 
-        if (mat.material) {
-            if (mesh.mesh) {
-                m_shader->SetVec2("tiling", mat.tiling);
-                mesh.mesh->Draw(*m_shaderManager, m_shader, mat.material, base, count);
-            }
-        } else {
-            if (mesh.mesh)
-                mesh.mesh->Draw(*m_shaderManager, m_shader, base, count);
+        if (!mat.material || !mesh.mesh) continue;
+
+        const auto base    = group.base;
+        const auto count   = group.count;
+        ShaderObj  *shader = mat.material->GetShaderObj() ? mat.material->GetShaderObj() : m_shader;
+        RenderParams params = mat.material->GetParams();
+        if (m_transparent) params.depthType = DepthType::DEPTH_READ_ONLY;
+
+        if (shader != currentShader) {
+            m_shaderManager->Bind(shader);
+            PassSpecificData(ctx, shader);
+            currentShader = shader;
         }
+
+        if (!statesSet || params != currentParams) {
+            RenderStates::Get().SetDepthState(params.depthType);
+
+            if (m_enableWireframe)
+                RenderStates::Get().SetRasterState(RasterType::RASTER_WIREFRAME);
+            else
+                RenderStates::Get().SetRasterState(params.rasterType);
+
+            RenderStates::Get().SetBlendState(params.blendType);
+
+            currentParams = params;
+            statesSet     = true;
+        }
+
+        shader->SetVec2("tiling", mat.tiling);
+        mesh.mesh->Draw(*m_shaderManager, shader, mat.material, base, count);
     }
-
-    m_shaderManager->Unbind();
-
-    glActiveTexture(GL_TEXTURE0 + SHADOW_MAP_TEXTURE_SLOT);
-    glBindTexture(GL_TEXTURE_2D_ARRAY, 0);
-    glActiveTexture(GL_TEXTURE0 + CUBE_SHADOW_MAP_TEXTURE_SLOT);
-    glBindTexture(GL_TEXTURE_CUBE_MAP_ARRAY, 0);
-}
-
-void GeometryPass::PrepareData(GpuDataLight &data) {
-
-}
-
-void GeometryPass::Render() {
-
 }

@@ -236,3 +236,6 @@ long time no see. im in 11th Grade now and it seems not so difficult as i expect
 
 ### v0.13
 - update `ShaderObj`
+
+### v0.14
+- update rendering with adding transparent materials 

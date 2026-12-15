@@ -8,7 +8,7 @@
 #include "rendering/core/RenderStates.h"
 
 RenderPipeline::RenderPipeline(std::string n, ShaderManager *sm,TextureManager *tm,  ECSWorld *world) :
-        m_world(world), m_shaderManager(sm), m_textureManager(tm), m_name(std::move(n)) {
+        m_name(std::move(n)), m_world(world), m_shaderManager(sm), m_textureManager(tm) {
     Logger::Log(LogLevel::DEBUG, "RenderPipeline '" + m_name + "' constructed");
 
     // init LightUBO, reserve memory and bind
@@ -39,32 +39,42 @@ void RenderPipeline::Execute(const GpuCamera &camera, int width, int height, Ren
     m_colliderDatas.clear();
     m_instanceDatas.clear();
     m_drawGroups.clear();
+    m_transparentDatas.clear();
+    m_transparentGroups.clear();
 
     // -------------------------
     // Get data from all objects
     // -------------------------
     m_world->Each<c_Mesh, c_Material, c_Visibility, c_Transform>(
-    [&](const entt::entity e, const c_Mesh &mesh, const c_Material &mat, const c_Visibility &v, const c_Transform &) {
+    [&](const entt::entity e, const c_Mesh &mesh, const c_Material &mat, const c_Visibility &v, const c_Transform &t) {
         if (!v.isActive || !v.visible) return;
 
         ObjectData data{};
         data.material   = mat;
         data.mesh       = mesh;
         data.model      = m_world->GetGlobalTransform(e);
-        m_objectDatas.push_back(data);
+
+        if (!mat.material || mat.material->GetParams().blendType == BlendType::BLEND_OPAQUE) {
+            m_objectDatas.push_back(data);
+        }
+        else {
+            const glm::vec3 d = glm::vec3(data.model[3]) - camera.cameraPos;
+            float d2 = glm::dot(d, d);
+
+            m_transparentDatas.emplace_back(data, d2);
+        }
     });
 
     // some magical stuff to lexicographical sort objects
     std::ranges::sort(m_objectDatas, [](const ObjectData &a, const ObjectData &b) {
-        return std::tie(a.mesh.mesh, a.material.material, a.material.tiling.x, a.material.tiling.y) <
-               std::tie(b.mesh.mesh, b.material.material, b.material.tiling.x, b.material.tiling.y);
+        return a < b;
     });
 
-    for (size_t i = 0; i < m_objectDatas.size(); i++) {
-        if (m_drawGroups.empty() || m_drawGroups.back() != m_objectDatas[i]) {
+    for (auto &data : m_objectDatas) {
+        if (m_drawGroups.empty() || m_drawGroups.back() != data) {
             DrawGroup group = {
-                m_objectDatas[i].mesh,
-                m_objectDatas[i].material,
+                data.mesh,
+                data.material,
                 static_cast<uint32_t>(m_instanceDatas.size()),
                 1
             };
@@ -78,7 +88,36 @@ void RenderPipeline::Execute(const GpuCamera &camera, int width, int height, Ren
 
         GpuInstanceData instanceData{};
 
-        instanceData.modelMatrix  = m_objectDatas[i].model;
+        instanceData.modelMatrix  = data.model;
+        instanceData.normalMatrix = mat3(transpose(inverse(instanceData.modelMatrix))); // some math
+
+        m_instanceDatas.push_back(instanceData);
+    }
+
+    using object = std::pair<ObjectData, float>;
+    std::ranges::sort(m_transparentDatas, [](const object &a, const object &b) {
+        return a.second > b.second;
+    });
+
+    for (auto &key : m_transparentDatas | std::views::keys) {
+        if ((m_transparentGroups.empty() || m_transparentGroups.back() != key) && key.material.material) {
+            DrawGroup group = {
+                key.mesh,
+                key.material,
+                static_cast<uint32_t>(m_instanceDatas.size()),
+                1
+            };
+            m_transparentGroups.push_back(group);
+        }
+        else {
+            m_transparentGroups.back().count++;
+        }
+
+        using namespace glm;
+
+        GpuInstanceData instanceData{};
+
+        instanceData.modelMatrix  = key.model;
         instanceData.normalMatrix = mat3(transpose(inverse(instanceData.modelMatrix))); // some math
 
         m_instanceDatas.push_back(instanceData);
@@ -89,9 +128,9 @@ void RenderPipeline::Execute(const GpuCamera &camera, int width, int height, Ren
     // -------------------------------
     // Get data from all light sources
     // -------------------------------
-    int8_t lightIdx     = 0;
-    int8_t dirSpotCount = 0;
-    int8_t pointCount   = 0;
+    int8_t lightIdx      = 0;
+    int16_t dirSpotCount = 0;
+    int16_t pointCount   = 0;
     m_world->Each<c_Light, c_Transform>(
     [&](const entt::entity e, const c_Light &light, const c_Transform &transform) {
         if (!light.isActive || lightIdx >= MAX_LIGHTS) return;
@@ -157,11 +196,12 @@ void RenderPipeline::Execute(const GpuCamera &camera, int width, int height, Ren
     glGetIntegerv(GL_FRAMEBUFFER_BINDING, &target);
 
     auto ctx = FrameContext{
-        .objectDatas   = &m_objectDatas,
-        .lightDatas    = &m_lightDatas,
-        .iconDatas     = &m_iconDatas,
-        .colliderDatas = &m_colliderDatas,
-        .drawGroups     = &m_drawGroups,
+        .objectDatas       = &m_objectDatas,
+        .lightDatas        = &m_lightDatas,
+        .iconDatas         = &m_iconDatas,
+        .colliderDatas     = &m_colliderDatas,
+        .drawGroups        = &m_drawGroups,
+        .transparentGroups = &m_transparentGroups,
 
         .view         = camera.view,
         .projection   = camera.projection,

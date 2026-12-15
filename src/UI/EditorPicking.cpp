@@ -2,13 +2,13 @@
 
 #include <limits>
 
+#include "../rendering/Mesh.h"
 #include "ECS/components/Icon.h"
 #include "ECS/components/Metadata.h"
+#include "ECS/components/Physics.h"
 #include "ECS/components/Rendering.h"
 #include "ECS/components/Transform.h"
-#include "ECS/components/Physics.h"
 #include "physics/queries/RayCast.h"
-#include "scene/Mesh.h"
 
 Ray EditorPicking::ScreenToRay(const ImVec2 mouse, const ImVec2 viewportPos, const ImVec2 viewportSize,
                                const glm::mat4 &view, const glm::mat4 &proj) {

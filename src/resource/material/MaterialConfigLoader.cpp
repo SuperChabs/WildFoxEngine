@@ -22,7 +22,7 @@ const std::vector<MaterialConfig> &MaterialConfigLoader::LoadMaterialConfigs(
             return materialConfigs;
         }
 
-        for (auto &m: data["material"]) {
+        for (auto &m : data["material"]) {
             MaterialConfig config;
 
             if (m.contains("name"))
@@ -35,48 +35,38 @@ const std::vector<MaterialConfig> &MaterialConfigLoader::LoadMaterialConfigs(
             else
                 config.type = "color";
 
-            if (m.contains("color"))
-                config.color = ParseColor(m["color"]);
+            if (m.contains("color"))    config.color        = ParseColor(m["color"]);
+            if (m.contains("diffuse"))  config.diffusePath  = m["diffuse"];
+            if (m.contains("specular")) config.specularPath = m["specular"];
+            if (m.contains("normal"))   config.normalPath   = m["normal"];
+            if (m.contains("height"))   config.heightPath   = m["height"];
+            if (m.contains("shader"))   config.shaderName   = m["shader"];
 
-            if (m.contains("diffuse"))
-                config.diffusePath = m["diffuse"];
-            if (m.contains("specular"))
-                config.specularPath = m["specular"];
-            if (m.contains("normal"))
-                config.normalPath = m["normal"];
-            if (m.contains("height"))
-                config.heightPath = m["height"];
+            if (m.contains("depth")) config.params.depthType  = ParseDepth(m["depth"], config.name);
+            if (m.contains("cull"))  config.params.rasterType = ParseCull(m["cull"],   config.name);
+            if (m.contains("blend")) config.params.blendType  = ParseBlend(m["blend"], config.name);
 
             materialConfigs.push_back(config);
 
-            Logger::Log(LogLevel::INFO, LogCategory::RENDERING,
-                        "Loaded material config: " + config.name + " (type: " + config.type + ")");
+            Logger::Log(LogLevel::INFO, "Loaded material config: " + config.name + " (type: " + config.type + ")");
         }
     } catch (const json::parse_error &e) {
-        Logger::Log(LogLevel::ERROR, LogCategory::RENDERING,
-                    "JSON parse error in materials: " + std::string(e.what()));
+        Logger::Log(LogLevel::ERROR, "JSON parse error in materials: " + std::string(e.what()));
     } catch (const json::type_error &e) {
-        Logger::Log(LogLevel::ERROR, LogCategory::RENDERING,
-                    "JSON type error in materials: " + std::string(e.what()));
+        Logger::Log(LogLevel::ERROR, "JSON type error in materials: " + std::string(e.what()));
     }
 
-    return materialConfigs;
-}
-
-const std::vector<MaterialConfig> &MaterialConfigLoader::GetConfigs() const {
     return materialConfigs;
 }
 
 glm::vec3 MaterialConfigLoader::ParseColor(const json &colorArray) {
     if (!colorArray.is_array()) {
-        Logger::Log(LogLevel::WARNING, LogCategory::RENDERING,
-                    "Color is not an array, using default white");
+        Logger::Log(LogLevel::WARNING, "Color is not an array, using default white");
         return glm::vec3(1.0f, 1.0f, 1.0f);
     }
 
     if (colorArray.size() < 3) {
-        Logger::Log(LogLevel::WARNING, LogCategory::RENDERING,
-                    "Color array has less than 3 elements, using default white");
+        Logger::Log(LogLevel::WARNING, "Color array has less than 3 elements, using default white");
         return glm::vec3(1.0f, 1.0f, 1.0f);
     }
 
@@ -95,4 +85,31 @@ glm::vec3 MaterialConfigLoader::ParseColor(const json &colorArray) {
                     "Color parsing error: " + std::string(e.what()));
         return glm::vec3(1.0f, 1.0f, 1.0f);
     }
+}
+
+DepthType MaterialConfigLoader::ParseDepth(const std::string &value, const std::string &materialName) {
+    if (value == "default")   return DepthType::DEPTH_DEFAULT;
+    if (value == "read_only") return DepthType::DEPTH_READ_ONLY;
+    if (value == "none")      return DepthType::DEPTH_NONE;
+
+    Logger::Log(LogLevel::ERROR, "Material '" + materialName + "': unknown depth '" + value + "', using 'default'");
+    return DepthType::DEPTH_DEFAULT;
+}
+
+RasterType MaterialConfigLoader::ParseCull(const std::string &value, const std::string &materialName) {
+    if (value == "back")  return RasterType::RASTER_DEFAULT;
+    if (value == "none")  return RasterType::RASTER_NO_CULL;
+    if (value == "front") return RasterType::RASTER_CULL_FRONT;
+
+    Logger::Log(LogLevel::ERROR, "Material '" + materialName + "': unknown cull '" + value + "', using 'back'");
+    return RasterType::RASTER_DEFAULT;
+}
+
+BlendType MaterialConfigLoader::ParseBlend(const std::string &value, const std::string &materialName) {
+    if (value == "opaque")   return BlendType::BLEND_OPAQUE;
+    if (value == "alpha")    return BlendType::BLEND_ALPHA;
+    if (value == "additive") return BlendType::BLEND_ADDITIVE;
+
+    Logger::Log(LogLevel::ERROR, "Material '" + materialName + "': unknown blend '" + value + "', using 'opaque'");
+    return BlendType::BLEND_OPAQUE;
 }

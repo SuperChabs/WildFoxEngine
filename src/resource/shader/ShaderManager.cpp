@@ -164,7 +164,7 @@ void ShaderManager::Bind(const std::string &name) {
 }
 
 void ShaderManager::Bind(const ShaderObj *shader) {
-    if (shader && shader->IsValid()) {
+    if (shader && shader->IsValid() && m_currentShader != shader->ID) {
         glUseProgram(shader->ID);
         m_currentShader = shader->ID;
     }

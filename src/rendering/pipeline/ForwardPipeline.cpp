@@ -6,6 +6,7 @@
 #include "rendering/passes/PostPass.h"
 #include "rendering/passes/ShadowPass.h"
 #include "rendering/passes/SkyboxPass.h"
+#include "rendering/passes/TransparentPass.h"
 #include "rendering/passes/UIPass.h"
 
 ForwardPipeline::ForwardPipeline(ShaderManager *sm, TextureManager *tm, ECSWorld *world,
@@ -30,6 +31,11 @@ void ForwardPipeline::Initialize() {
     auto skyboxPass = std::make_unique<SkyboxPass>(m_shaderManager, m_skyboxVAO, m_cubeMapTexture);
     AddPass(std::move(skyboxPass));
     Logger::Log(LogLevel::DEBUG, "SkyboxPass created");
+
+    // --- TransparentPass ---
+    auto transparentPass = std::make_unique<TransparentPass>(m_shaderManager);
+    AddPass(std::move(transparentPass));
+    Logger::Log(LogLevel::DEBUG, "TransparentPass created");
 
     // --- UIPass ---
     auto uiPass = std::make_unique<UIPass>(m_shaderManager);

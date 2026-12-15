@@ -31,11 +31,29 @@ struct ColliderData {
     c_Transform transform{};
 };
 
-struct ObjectData {
-    c_Mesh       mesh{};
-    c_Material   material{};
+inline std::tuple<ShaderObj*, RenderParams, Material*, float, float, Mesh*>
+MakeKey(const c_Mesh &mesh, const c_Material &mat) {
+    ShaderObj *shader = nullptr;
+    RenderParams params{};
 
-    glm::mat4    model{};
+    auto *material = mat.material.get();
+    if (material != nullptr) {
+        shader = material->GetShaderObj();
+        params = material->GetParams();
+    }
+
+    return std::make_tuple(shader, params, material, mat.tiling.x, mat.tiling.y, mesh.mesh.get());
+}
+
+struct ObjectData {
+    c_Mesh     mesh{};
+    c_Material material{};
+
+    glm::mat4  model{};
+
+    bool operator<(const ObjectData &rhs) const {
+        return MakeKey(mesh, material) < MakeKey(rhs.mesh, rhs.material);
+    }
 };
 
 struct LightData {
@@ -58,8 +76,7 @@ struct DrawGroup {
      * @param rhs
      */
     bool operator!=(const ObjectData &rhs) const {
-        return std::tie(this->mesh.mesh, this->material.material, this->material.tiling.x, this->material.tiling.y) !=
-               std::tie(rhs.mesh.mesh,   rhs.material.material,   rhs.material.tiling.x,   rhs.material.tiling.y);
+        return MakeKey(mesh, material) != MakeKey(rhs.mesh, rhs.material);
     }
 };
 
@@ -70,11 +87,12 @@ struct RenderDebugSettings {
 };
 
 struct FrameContext {
-    std::vector<ObjectData>   *objectDatas   = nullptr;
-    std::vector<LightData>    *lightDatas    = nullptr;
-    std::vector<IconData>     *iconDatas     = nullptr;
-    std::vector<ColliderData> *colliderDatas = nullptr;
-    std::vector<DrawGroup>    *drawGroups    = nullptr;
+    std::vector<ObjectData>   *objectDatas       = nullptr;
+    std::vector<LightData>    *lightDatas        = nullptr;
+    std::vector<IconData>     *iconDatas         = nullptr;
+    std::vector<ColliderData> *colliderDatas     = nullptr;
+    std::vector<DrawGroup>    *drawGroups        = nullptr;
+    std::vector<DrawGroup>    *transparentGroups = nullptr;
 
     ShadowOutputs shadows;
 

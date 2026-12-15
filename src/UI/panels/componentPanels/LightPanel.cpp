@@ -3,7 +3,7 @@
 #include <glm/glm.hpp>
 #include <imgui.h>
 
-#include "scene/Light.h"
+#include "../../../rendering/Light.h"
 
 void LightPanel::Render(ECSWorld *ecs, entt::entity entity) {
     if (!ecs->HasComponent<c_Light>(entity)) return;

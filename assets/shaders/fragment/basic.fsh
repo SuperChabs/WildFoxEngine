@@ -60,12 +60,12 @@ uniform samplerCubeArray shadowCubeArray;
 uniform float shininess = 32.0;
 
 // texture
-vec3 SampleDiffuse()
+vec4 SampleDiffuse()
 {
     if (useColor)
-        return material.color;
+        return vec4(material.color, 1.0);
 
-    return texture(material.texture_diffuse1, TexCoords * tiling).rgb;
+    return texture(material.texture_diffuse1, TexCoords * tiling);
 }
 
 vec3 SampleSpecular()
@@ -151,8 +151,7 @@ float ShadowCalculationPoint(vec3 fragPos, vec3 lightPos, vec3 normal, int cubeI
 }
 
 // lighting
-vec3 CalcDirectional(Light light, vec3 normal, vec3 viewDir,
-                     vec3 diffuseTex, vec3 specularTex, float shadow)
+vec3 CalcDirectional(Light light, vec3 normal, vec3 viewDir, vec3 diffuseTex, vec3 specularTex, float shadow)
 {
     vec3 lightDir = normalize(-light.direction);
 
@@ -169,8 +168,7 @@ vec3 CalcDirectional(Light light, vec3 normal, vec3 viewDir,
     return ambient + lit * (diffuse + specular);
 }
 
-vec3 CalcPoint(Light light, vec3 normal, vec3 viewDir,
-               vec3 diffuseTex, vec3 specularTex, float shadow)
+vec3 CalcPoint(Light light, vec3 normal, vec3 viewDir, vec3 diffuseTex, vec3 specularTex, float shadow)
 {
     vec3 lightDir = normalize(light.position - FragPos);
 
@@ -193,8 +191,7 @@ vec3 CalcPoint(Light light, vec3 normal, vec3 viewDir,
     //return ambient + diffuse + specular;
 }
 
-vec3 CalcSpot(Light light, vec3 normal, vec3 viewDir,
-              vec3 diffuseTex, vec3 specularTex, float shadow)
+vec3 CalcSpot(Light light, vec3 normal, vec3 viewDir, vec3 diffuseTex, vec3 specularTex, float shadow)
 {
     vec3 lightDir = normalize(light.position - FragPos);
 
@@ -229,7 +226,7 @@ void main()
     vec3 norm = normalize(Normal);
     vec3 viewDir = normalize(cameraPos - FragPos);
 
-    vec3 diffuseTex = SampleDiffuse();
+    vec4 diffuseTex = SampleDiffuse();
     vec3 specularTex = SampleSpecular();
 
     vec3 result = vec3(0.0);
@@ -248,8 +245,7 @@ void main()
         }
 
         if (lights[i].type == 0)
-            result += CalcDirectional(lights[i], norm, viewDir,
-                                     diffuseTex, specularTex, shadow);
+            result += CalcDirectional(lights[i], norm, viewDir, diffuseTex.rgb, specularTex, shadow);
 
         else if (lights[i].type == 1)
         {
@@ -262,17 +258,15 @@ void main()
                     lights[i].farPlane
                 );
 
-            result += CalcPoint(lights[i], norm, viewDir,
-                                diffuseTex, specularTex, pointShadow);
+            result += CalcPoint(lights[i], norm, viewDir, diffuseTex.rgb, specularTex, pointShadow);
         }
 
         else if (lights[i].type == 2)
-            result += CalcSpot(lights[i], norm, viewDir,
-                               diffuseTex, specularTex, shadow);
+            result += CalcSpot(lights[i], norm, viewDir, diffuseTex.rgb, specularTex, shadow);
     }
 
     if (numLights == 0)
-        result = diffuseTex * 0.3;
+        result = diffuseTex.rgb * 0.3;
 
-    FragColor = vec4(result, 1.0);
+    FragColor = vec4(result, diffuseTex.a);
 }

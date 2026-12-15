@@ -12,17 +12,19 @@
 #include "resource/texture/TextureManager.h"
 
 class MaterialManager {
-private:
-    std::unordered_map<std::string, std::shared_ptr<Material> > materials;
-    TextureManager *textureManager;
-    MaterialConfigLoader configLoader;
+    std::unordered_map<std::string, std::shared_ptr<Material>> m_materials;
 
-    std::string runtimePath = "../assets/";
-    std::string sourcePath = "../assets/";
-    std::string materialConfigPath = "../assets/configs/materials.json";
+    TextureManager *m_textureManager;
+    ShaderManager  *m_shaderManager;
+
+    MaterialConfigLoader m_configLoader;
+
+    constexpr static auto RUNTIME_PATH         = "../assets/";
+    constexpr static auto SOURCE_PATH          = "../assets/";
+    constexpr static auto MATERIAL_CONFIG_PATH = "../assets/configs/materials.json";
 
 public:
-    explicit MaterialManager(TextureManager *tm);
+    explicit MaterialManager(TextureManager *tm, ShaderManager *sm);
 
     void LoadMaterialConfigs();
 
@@ -31,25 +33,24 @@ public:
     std::shared_ptr<Material> CreateTextureMaterial(const std::string &name,
                                                     const std::string &diffusePath,
                                                     const std::string &specularPath = "",
-                                                    const std::string &normalPath = "",
-                                                    const std::string &heightPath = "");
+                                                    const std::string &normalPath   = "",
+                                                    const std::string &heightPath   = "");
 
-    void AddMaterial(std::shared_ptr<Material> material);
+    void AddMaterial(const std::shared_ptr<Material> &material);
 
     void RemoveMaterial(const std::string &name);
 
     void ClearMaterials();
 
-    bool HasMaterial(const std::string &name) const;
+    bool HasMaterial(const std::string &name) const { return m_materials.contains(name); }
 
-    size_t GetMaterialsCount() const;
-
+    size_t GetMaterialsCount() const { return m_materials.size(); }
 
     std::shared_ptr<Material> GetMaterial(const std::string &name);
 
     std::vector<std::string> GetMaterialNames() const;
 
-    const std::unordered_map<std::string, std::shared_ptr<Material> > &GetMaterialsMap() const;
+    const std::unordered_map<std::string, std::shared_ptr<Material>> &GetMaterialsMap() const { return m_materials; }
 
 private:
     void CreateDefaultMaterials();

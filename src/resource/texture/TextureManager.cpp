@@ -42,7 +42,7 @@ unsigned int TextureManager::CreateWhiteTexture() {
     return textureID;
 }
 
-void TextureManager::BindTexture(unsigned int textureID, unsigned int slot) {
+void TextureManager::BindTexture(const unsigned int textureID, const unsigned int slot) {
     glActiveTexture(GL_TEXTURE0 + slot);
     glBindTexture(GL_TEXTURE_2D, textureID);
 }

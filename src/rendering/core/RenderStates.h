@@ -9,6 +9,7 @@
 #pragma once
 
 #include <array>
+#include <compare>
 
 #include <glad/glad.h>
 
@@ -55,6 +56,14 @@ struct BlendState {
     GLenum src      = GL_ONE;
     GLenum dst      = GL_ZERO;
     GLenum equation = GL_FUNC_ADD;
+};
+
+struct RenderParams {
+    DepthType depthType   = DepthType::DEPTH_DEFAULT;
+    RasterType rasterType = RasterType::RASTER_DEFAULT;
+    BlendType blendType   = BlendType::BLEND_OPAQUE;
+
+    auto operator<=>(const RenderParams &) const = default;
 };
 
 class RenderStates {

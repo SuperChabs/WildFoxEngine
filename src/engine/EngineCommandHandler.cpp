@@ -1,13 +1,13 @@
 #include "EngineCommandHandler.h"
-#include <string>
 #include <entt/entt.hpp>
 #include <glm/glm.hpp>
-#include "core/logging/Logger.h"
-#include "core/CommandManager.h"
+#include <string>
+#include "../rendering/Light.h"
 #include "ECS/components/Audio.h"
 #include "ECS/components/Icon.h"
 #include "ECS/components/Rendering.h"
-#include "scene/Light.h"
+#include "core/CommandManager.h"
+#include "core/logging/Logger.h"
 
 EditorCommandHandler::EditorCommandHandler(ModuleManager *mm)
     : m_moduleManger(mm) {

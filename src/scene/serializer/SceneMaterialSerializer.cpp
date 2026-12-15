@@ -7,20 +7,20 @@ json SceneMaterialSerializer::Serialize(const MaterialManager *materialManager) 
     json sceneData = json::array();
     auto materials = materialManager->GetMaterialsMap();
 
-    for (auto &[name, mat]: materials) {
+    for (auto &[name, mat] : materials) {
         if (name == "default" || name == "gray")
             continue;
 
         json matData;
         matData["name"] = name;
         if (mat->IsUsingColor()) {
-            matData["type"] = "color";
+            matData["type"]  = "color";
             matData["color"] = {mat->GetColor().x, mat->GetColor().y, mat->GetColor().z};
         } else {
-            matData["type"] = "texture";
+            matData["type"]  = "texture";
 
             json texturesData = json::array();
-            for (auto &tex: mat->GetTextures()) {
+            for (auto &tex : mat->GetTextures()) {
                 json texData;
                 texData["type"] = tex.type;
                 texData["path"] = tex.path;

@@ -6,50 +6,61 @@
 #include "core/logging/Logger.h"
 #include "core/CommandManager.h"
 
-MaterialManager::MaterialManager(TextureManager *tm)
-    : textureManager(tm) {
+MaterialManager::MaterialManager(TextureManager *tm, ShaderManager *sm)
+    : m_textureManager(tm), m_shaderManager(sm) {
     CreateDefaultMaterials();
     RegisterCommands();
 }
 
 void MaterialManager::LoadMaterialConfigs() {
-    const std::vector<MaterialConfig> &configs = configLoader.LoadMaterialConfigs(*textureManager, materialConfigPath);
+    const std::vector<MaterialConfig> &configs =
+        m_configLoader.LoadMaterialConfigs(*m_textureManager, MATERIAL_CONFIG_PATH);
 
-    for (const auto &config: configs) {
-        if (materials.contains(config.name)) {
-            Logger::Log(LogLevel::WARNING, LogCategory::RENDERING,
-                        "Material already loaded, skipping: " + config.name);
+    for (const auto &config : configs) {
+        if (m_materials.contains(config.name)) {
+            Logger::Log(LogLevel::WARNING, LogCategory::RENDERING, "Material already loaded, skipping: " + config.name);
             continue;
         }
 
+        Material *mat = nullptr;
+
         if (config.type == "color") {
-            CreateColorMaterial(config.name, config.color);
+            mat = CreateColorMaterial(config.name, config.color).get();
         } else if (config.type == "texture") {
-            CreateTextureMaterial(config.name,
-                                  runtimePath + config.diffusePath,
-                                  runtimePath + config.specularPath,
-                                  runtimePath + config.normalPath,
-                                  runtimePath + config.heightPath);
+            mat = CreateTextureMaterial(config.name, RUNTIME_PATH + config.diffusePath,
+                                                     RUNTIME_PATH + config.specularPath,
+                                                     RUNTIME_PATH + config.normalPath,
+                                                     RUNTIME_PATH + config.heightPath).get();
+        }
+
+        if (mat != nullptr) {
+            mat->SetRenderParams(config.params);
+
+            if (!config.shaderName.empty()) {
+                if (ShaderObj *shader = m_shaderManager->GetShader(config.shaderName))
+                    mat->SetShaderObj(*shader);
+                else
+                    Logger::Log(LogLevel::ERROR, "Material '" + config.name + "': shader '" + config.shaderName +
+                                                 "' not found, using default");
+            }
         }
     }
 }
 
 std::shared_ptr<Material> MaterialManager::CreateColorMaterial(const std::string &name, const glm::vec3 &color) {
-    if (materials.contains(name)) {
-        Logger::Log(LogLevel::WARNING, LogCategory::RENDERING,
-                    "Color material with name '" + name + "' already exists");
-        return materials[name];
+    if (m_materials.contains(name)) {
+        Logger::Log(LogLevel::WARNING, "Color material with name '" + name + "' already exists");
+        return m_materials[name];
     }
 
     auto material = std::make_shared<Material>(color, name);
     if (!material) {
-        Logger::Log(LogLevel::ERROR, LogCategory::RENDERING,
-                    "Unable to create color material: " + name);
+        Logger::Log(LogLevel::ERROR, "Unable to create color material: " + name);
         return nullptr;
     }
 
-    materials[name] = material;
-    Logger::Log(LogLevel::INFO, LogCategory::RENDERING, "Created color material: " + name);
+    m_materials[name] = material;
+    Logger::Log(LogLevel::INFO, "Created color material: " + name);
     return material;
 }
 
@@ -58,18 +69,17 @@ std::shared_ptr<Material> MaterialManager::CreateTextureMaterial(const std::stri
                                                                  const std::string &specularPath,
                                                                  const std::string &normalPath,
                                                                  const std::string &heightPath) {
-    if (materials.contains(name)) {
-        Logger::Log(LogLevel::WARNING, LogCategory::RENDERING,
-                    "Material with name '" + name + "' already exists");
-        return materials[name];
+    if (m_materials.contains(name)) {
+        Logger::Log(LogLevel::WARNING, "Material with name '" + name + "' already exists");
+        return m_materials[name];
     }
 
     std::vector<Texture> textures;
 
     if (!diffusePath.empty()) {
-        unsigned int diffuseMap = textureManager->LoadTexture(diffusePath);
+        unsigned int diffuseMap = m_textureManager->LoadTexture(diffusePath);
         if (diffuseMap != 0) {
-            Texture diff
+            const Texture diff
             {
                 .id = diffuseMap,
                 .type = "texture_diffuse",
@@ -80,9 +90,9 @@ std::shared_ptr<Material> MaterialManager::CreateTextureMaterial(const std::stri
     }
 
     if (!specularPath.empty()) {
-        unsigned int specularMap = textureManager->LoadTexture(specularPath);
+        unsigned int specularMap = m_textureManager->LoadTexture(specularPath);
         if (specularMap != 0) {
-            Texture spec
+            const Texture spec
             {
                 .id = specularMap,
                 .type = "texture_specular",
@@ -93,9 +103,9 @@ std::shared_ptr<Material> MaterialManager::CreateTextureMaterial(const std::stri
     }
 
     if (!normalPath.empty()) {
-        unsigned int normalMap = textureManager->LoadTexture(normalPath);
+        unsigned int normalMap = m_textureManager->LoadTexture(normalPath);
         if (normalMap != 0) {
-            Texture norm
+            const Texture norm
             {
                 .id = normalMap,
                 .type = "texture_normal",
@@ -106,9 +116,9 @@ std::shared_ptr<Material> MaterialManager::CreateTextureMaterial(const std::stri
     }
 
     if (!heightPath.empty()) {
-        unsigned int heightMap = textureManager->LoadTexture(heightPath);
+        unsigned int heightMap = m_textureManager->LoadTexture(heightPath);
         if (heightMap != 0) {
-            Texture height
+            const Texture height
             {
                 .id = heightMap,
                 .type = "texture_height",
@@ -120,97 +130,82 @@ std::shared_ptr<Material> MaterialManager::CreateTextureMaterial(const std::stri
 
     auto material = std::make_shared<Material>(textures, name);
     if (!material) {
-        Logger::Log(LogLevel::ERROR, LogCategory::RENDERING,
-                    "Unable to create texture material: " + name);
+        Logger::Log(LogLevel::ERROR, "Unable to create texture material: " + name);
         return nullptr;
     }
 
-    materials[name] = material;
-    Logger::Log(LogLevel::INFO, LogCategory::RENDERING, "Created texture material: " + name);
+    m_materials[name] = material;
+    Logger::Log(LogLevel::INFO, "Created texture material: " + name);
     return material;
 }
 
-void MaterialManager::AddMaterial(std::shared_ptr<Material> material) {
+void MaterialManager::AddMaterial(const std::shared_ptr<Material> &material) {
     if (material)
-        materials[material->GetName()] = material;
+        m_materials[material->GetName()] = material;
+    else
+        Logger::Log(LogLevel::ERROR, "Unable to add defect material");
 }
 
 std::shared_ptr<Material> MaterialManager::GetMaterial(const std::string &name) {
-    auto it = materials.find(name);
-    if (it != materials.end())
+    auto it = m_materials.find(name);
+    if (it != m_materials.end())
         return it->second;
 
-    Logger::Log(LogLevel::WARNING, LogCategory::RENDERING, "Material '" + name + "' not found");
-    return materials["default"];
-}
-
-bool MaterialManager::HasMaterial(const std::string &name) const {
-    return materials.contains(name);
+    Logger::Log(LogLevel::WARNING, "Material '" + name + "' not found");
+    return m_materials["default"];
 }
 
 void MaterialManager::RemoveMaterial(const std::string &name) {
-    if (!materials.contains(name)) {
-        Logger::Log(LogLevel::WARNING, LogCategory::RENDERING,
-                    "Unable to delete - material not found: '" + name + "'");
+    if (!m_materials.contains(name)) {
+        Logger::Log(LogLevel::WARNING, "Unable to delete - material not found: '" + name + "'");
         return;
     }
 
     if (name == "default") {
-        Logger::Log(LogLevel::WARNING, LogCategory::RENDERING,
-                    "Unable to delete default material");
+        Logger::Log(LogLevel::WARNING, "Unable to delete default material");
         return;
     }
 
-    materials.erase(name);
-    Logger::Log(LogLevel::INFO, LogCategory::RENDERING, "Material '" + name + "' was deleted");
+    m_materials.erase(name);
+    Logger::Log(LogLevel::INFO, "Material '" + name + "' was deleted");
 }
 
 void MaterialManager::ClearMaterials() {
-    auto defaultMat = materials["default"];
-    materials.clear();
-    materials["default"] = defaultMat;
-    Logger::Log(LogLevel::INFO, LogCategory::RENDERING, "All materials were cleared");
+    auto defaultMat = m_materials["default"];
+    m_materials.clear();
+    m_materials["default"] = defaultMat;
+    Logger::Log(LogLevel::INFO, "All materials were cleared");
 }
 
 std::vector<std::string> MaterialManager::GetMaterialNames() const {
     std::vector<std::string> names;
-    for (const auto &[name, _]: materials)
+    for (const auto &name: m_materials | std::views::keys)
         names.push_back(name);
     return names;
 }
 
 void MaterialManager::CreateDefaultMaterials() {
     auto defaultMat = std::make_shared<Material>(glm::vec3(1.0f, 1.0f, 1.0f), "default");
-    materials["default"] = defaultMat;
 
-    materials["gray"] = std::make_shared<Material>(glm::vec3(0.5f, 0.5f, 0.5f), "gray");
+    m_materials["default"] = defaultMat;
+    m_materials["gray"] = std::make_shared<Material>(glm::vec3(0.5f, 0.5f, 0.5f), "gray");
 
     Logger::Log(LogLevel::INFO, LogCategory::RENDERING, "Default materials created");
 }
 
 void MaterialManager::RegisterCommands() {
     CommandManager::RegisterCommand("onCreateMaterial",
-                                    [this](const CommandArgs &args) {
-                                        std::string name = std::get<std::string>(args[0]);
+        [this](const CommandArgs &args) {
+            const auto &name         = std::get<std::string>(args[0]);
 
-                                        std::string diffusePath = std::get<std::string>(args[1]);
-                                        std::string specularPath = std::get<std::string>(args[2]);
-                                        std::string normalPath = std::get<std::string>(args[3]);
-                                        std::string heightPath = std::get<std::string>(args[4]);
+            const auto &diffusePath  = std::get<std::string>(args[1]);
+            const auto &specularPath = std::get<std::string>(args[2]);
+            const auto &normalPath   = std::get<std::string>(args[3]);
+            const auto &heightPath   = std::get<std::string>(args[4]);
 
-                                        CreateTextureMaterial(name, diffusePath, specularPath, normalPath, heightPath);
+            CreateTextureMaterial(name, diffusePath, specularPath, normalPath, heightPath);
 
-                                        Logger::Log(LogLevel::INFO, "New material was created. Paths to textures: ");
-                                    }
+            Logger::Log(LogLevel::INFO, "New material was created. Paths to textures: ");
+        }
     );
-}
-
-// --- split_headers: auto-generated ---
-
-size_t MaterialManager::GetMaterialsCount() const {
-    return materials.size();
-}
-
-const std::unordered_map<std::string, std::shared_ptr<Material> > &MaterialManager::GetMaterialsMap() const {
-    return materials;
 }

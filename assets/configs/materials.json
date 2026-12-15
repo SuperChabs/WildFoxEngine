@@ -17,7 +17,15 @@
         {
             "name": "grass",
             "type": "texture",
-            "diffuse": "textures/grass.png"
+            "diffuse": "textures/grass.png",
+            "cull": "none"
+        },
+        {
+            "name": "idk",
+            "type": "texture",
+            "diffuse": "textures/transparent.png",
+            "blend": "alpha",
+            "cull": "none"
         }
     ]
 }

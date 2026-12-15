@@ -18,9 +18,9 @@ public:
 
     unsigned int LoadCubemap(const std::vector<std::string> &faces);
 
-    unsigned int CreateWhiteTexture();
+    static unsigned int CreateWhiteTexture();
 
-    void BindTexture(unsigned int textureID, unsigned int slot = 0);
+    static void BindTexture(unsigned int textureID, unsigned int slot = 0);
 
     void UnloadTexture(const std::string &path);
 
@@ -29,7 +29,7 @@ public:
     bool IsLoaded(const std::string &path) const;
 
 private:
-    unsigned int LoadTextureFromFile(const char *path, bool gamma = false);
+    static unsigned int LoadTextureFromFile(const char *path, bool gamma = false);
 
     unsigned int LoadCubemapFromFiles(const std::vector<std::string> &faces);
 };

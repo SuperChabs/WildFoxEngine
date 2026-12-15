@@ -6,11 +6,11 @@
 
 #include <glm/glm.hpp>
 
-#include "scene/Mesh.h"
-#include "resource/shader/ShaderManager.h"
+#include "../../rendering/Mesh.h"
+#include "rendering/MeshData.h"
 #include "resource/material/Material.h"
 #include "resource/model/ModelNode.h"
-#include "rendering/MeshData.h"
+#include "resource/shader/ShaderManager.h"
 
 /**
  * @class Model

@@ -10,12 +10,12 @@
 #include <assimp/mesh.h>
 #include <assimp/matrix4x4.h>
 
-#include "resource/model/Model.h"
-#include "resource/model/ModelNode.h"
-#include "scene/Mesh.h"
+#include "../../rendering/Mesh.h"
+#include "ECS/World.h"
 #include "rendering/MeshData.h"
 #include "resource/material/MaterialManager.h"
-#include "ECS/World.h"
+#include "resource/model/Model.h"
+#include "resource/model/ModelNode.h"
 
 /// @file ModelLoader.h
 /// @brief Models mesh loader
