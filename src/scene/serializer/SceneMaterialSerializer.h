@@ -11,5 +11,5 @@ class SceneMaterialSerializer {
 public:
     static json Serialize(const MaterialManager *materialManager);
 
-    void Deserialize(MaterialManager *materialManager, const json &data);
+    static void Deserialize(MaterialManager *materialManager, const json &data);
 };

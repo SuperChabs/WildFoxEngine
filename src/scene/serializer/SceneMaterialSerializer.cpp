@@ -3,6 +3,36 @@
 #include <glm/glm.hpp>
 #include "core/logging/Logger.h"
 
+namespace {
+    DepthType ParseDepth(const std::string &value, const std::string &materialName) {
+        if (value == "default")   return DepthType::DEPTH_DEFAULT;
+        if (value == "read_only") return DepthType::DEPTH_READ_ONLY;
+        if (value == "skybox")    return DepthType::DEPTH_SKYBOX;
+        if (value == "none")      return DepthType::DEPTH_NONE;
+
+        Logger::Log(LogLevel::ERROR, "Material '" + materialName + "': unknown depth '" + value + "', using 'default'");
+        return DepthType::DEPTH_DEFAULT;
+    }
+
+    RasterType ParseCull(const std::string &value, const std::string &materialName) {
+        if (value == "back")  return RasterType::RASTER_DEFAULT;
+        if (value == "no_cull")  return RasterType::RASTER_NO_CULL;
+        if (value == "cull_front") return RasterType::RASTER_CULL_FRONT;
+
+        Logger::Log(LogLevel::ERROR, "Material '" + materialName + "': unknown cull '" + value + "', using 'back'");
+        return RasterType::RASTER_DEFAULT;
+    }
+
+    BlendType ParseBlend(const std::string &value, const std::string &materialName) {
+        if (value == "opaque")   return BlendType::BLEND_OPAQUE;
+        if (value == "alpha")    return BlendType::BLEND_ALPHA;
+        if (value == "additive") return BlendType::BLEND_ADDITIVE;
+
+        Logger::Log(LogLevel::ERROR, "Material '" + materialName + "': unknown blend '" + value + "', using 'opaque'");
+        return BlendType::BLEND_OPAQUE;
+    }
+}
+
 json SceneMaterialSerializer::Serialize(const MaterialManager *materialManager) {
     json sceneData = json::array();
     auto materials = materialManager->GetMaterialsMap();
@@ -30,6 +60,21 @@ json SceneMaterialSerializer::Serialize(const MaterialManager *materialManager) 
             matData["textures"] = texturesData;
         }
 
+        const auto &params = mat.get()->GetParams();
+
+        if      (params.depthType == DepthType::DEPTH_DEFAULT)   matData["depth"] = "default";
+        else if (params.depthType == DepthType::DEPTH_READ_ONLY) matData["depth"] = "read_only";
+        else if (params.depthType == DepthType::DEPTH_SKYBOX)    matData["depth"] = "skybox";
+        else if (params.depthType == DepthType::DEPTH_NONE)      matData["depth"] = "none";
+
+        if      (params.rasterType == RasterType::RASTER_NO_CULL)    matData["cull"] = "no_cull";
+        else if (params.rasterType == RasterType::RASTER_CULL_FRONT) matData["cull"] = "cull_front";
+        else if (params.rasterType == RasterType::RASTER_DEFAULT)    matData["cull"] = "back";
+
+        if      (params.blendType == BlendType::BLEND_ALPHA)    matData["blend"] = "alpha";
+        else if (params.blendType == BlendType::BLEND_ADDITIVE) matData["blend"] = "additive";
+        else if (params.blendType == BlendType::BLEND_OPAQUE)   matData["blend"] = "opaque";
+
         sceneData.push_back(matData);
     }
 
@@ -38,7 +83,7 @@ json SceneMaterialSerializer::Serialize(const MaterialManager *materialManager) 
 
 void SceneMaterialSerializer::Deserialize(MaterialManager *materialManager, const json &data) {
     try {
-        for (auto &matData: data) {
+        for (auto &matData : data) {
             std::string name = matData["name"];
             std::string type = matData["type"];
 
@@ -65,13 +110,24 @@ void SceneMaterialSerializer::Deserialize(MaterialManager *materialManager, cons
                         heightPath = tex["path"];
                 }
 
-                materialManager->CreateTextureMaterial(
+                const auto &mat = materialManager->CreateTextureMaterial(
                     name,
                     diffusePath,
                     specularPath,
                     normalPath,
                     heightPath
                 );
+
+                if (mat) {
+                    RenderParams params{};
+                    if (matData.contains("depth")) params.depthType  = ParseDepth(matData["depth"], name);
+                    if (matData.contains("cull"))  params.rasterType = ParseCull(matData["cull"],   name);
+                    if (matData.contains("blend")) params.blendType  = ParseBlend(matData["blend"], name);
+                    mat.get()->SetRenderParams(params);
+                }
+                else {
+                    Logger::Log(LogLevel::ERROR, "Unable to derealize material");
+                }
             }
         }
     } catch (const std::exception &e) {

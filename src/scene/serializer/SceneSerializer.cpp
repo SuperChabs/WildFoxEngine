@@ -12,7 +12,7 @@ SceneSerializer::SceneSerializer(ECSWorld *w)
     : world(w), fileHandler("../saves/") {
 }
 
-bool SceneSerializer::SaveScene(const std::string &filename, MaterialManager *materialManager, bool pretty) {
+bool SceneSerializer::SaveScene(const std::string &filename, const MaterialManager *materialManager, bool pretty) {
     json sceneData;
     json metaData;
     SceneMetadataSerializer metaSerializer(fileHandler);
@@ -45,7 +45,7 @@ bool SceneSerializer::SaveScene(const std::string &filename, MaterialManager *ma
             sceneData["scene"]["entities"].push_back(entityData);
         });
 
-    const json materialsData = m_material.Serialize(materialManager);
+    const json materialsData = SceneMaterialSerializer::Serialize(materialManager);
     try {
         fileHandler.WriteFile(filename, sceneData,     FileType::ENTITY, pretty);
         fileHandler.WriteFile(filename, materialsData, FileType::MATERIAL, pretty);
@@ -72,7 +72,7 @@ bool SceneSerializer::LoadScene(const std::string &filename, MaterialManager *ma
         return false;
     }
     if (materialsData.is_array())
-        m_material.Deserialize(materialManager, materialsData);
+        SceneMaterialSerializer::Deserialize(materialManager, materialsData);
 
     const json metaData = fileHandler.ReadFile(filename, FileType::META);
     if (metaData.is_null()) {

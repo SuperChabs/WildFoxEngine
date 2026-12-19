@@ -18,15 +18,15 @@ IComponentSerializer *SerializerRegistry::GetSerializer(const std::string &name)
     return nullptr;
 }
 
-json SerializerRegistry::SerializeAllComponents(ECSWorld *world, entt::entity entity) {
+json SerializerRegistry::SerializeAllComponents(ECSWorld *world, const entt::entity entity) {
     json entityData;
 
     for (auto &[name, serializer]: serializers) {
         if (serializer->CanSerialize(world, entity)) {
             json componentData = serializer->Serialize(world, entity);
-            if (!componentData.is_null() && !componentData.empty()) {
+
+            if (!componentData.is_null() && !componentData.empty())
                 entityData[name] = componentData;
-            }
         }
     }
 
@@ -38,16 +38,14 @@ entt::entity SerializerRegistry::DeserializeAllComponents(DeserializeContext ctx
     if (entityData.contains("mesh"))
         entity = serializers["mesh"]->Deserialize(ctx, entity, entityData["mesh"]);
 
-    static std::vector<std::string> kOrder = {"material", "color"};
-    for (const auto &k: kOrder) {
-        if (!entityData.contains(k)) continue;
-        entity = serializers[k]->Deserialize(ctx, entity, entityData[k]);
-    }
+    if (entityData.contains("material"))
+        entity = serializers["material"]->Deserialize(ctx, entity, entityData["material"]);
 
-    for (auto &[key, serializer]: serializers) {
-        if (key == "mesh" || key == "material" || key == "color") continue;
-        if (key.empty() || key[0] == '_') continue;
-        if (!entityData.contains(key)) continue;
+
+    for (auto &[key, serializer] : serializers) {
+        if (key == "mesh" || key == "material") continue;
+        if (key.empty() || key[0] == '_')       continue;
+        if (!entityData.contains(key))          continue;
 
         try {
             entity = serializer->Deserialize(ctx, entity, entityData[key]);

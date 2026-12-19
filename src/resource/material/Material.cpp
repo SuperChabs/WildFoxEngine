@@ -2,10 +2,13 @@
 
 #include <glad/glad.h>
 
+#include <utility>
+
+#include "core/CommandManager.h"
 #include "core/logging/Logger.h"
 
-Material::Material(const std::vector<Texture> &textures,const std::string &materialName)
-    : m_textures(textures), m_name(materialName), m_type("texture"), m_color(1.0f, 1.0f, 1.0f) {
+Material::Material(const std::vector<Texture> &textures, std::string materialName)
+    : m_textures(textures), m_name(std::move(materialName)), m_type("texture"), m_color(1.0f, 1.0f, 1.0f) {
     if (textures.empty()) {
         m_useColor = true;
         m_color = glm::vec3(1.0f, 1.0f, 1.0f);
@@ -15,10 +18,15 @@ Material::Material(const std::vector<Texture> &textures,const std::string &mater
         Logger::Log(LogLevel::INFO,
                     "Material '" + m_name + "' created with " + std::to_string(textures.size()) + " textures");
     }
+
+    CommandManager::RegisterCommand("uiSetHeightScale", [this](const CommandArgs &args) {
+        const auto *newScale = GetArg<float>(args, 0, "uiSetHeightScale");
+        m_heightScale = *newScale;
+    });
 }
 
-Material::Material(const glm::vec3 &solidColor, const std::string &materialName)
-    : m_name(materialName), m_type("color"), m_color(solidColor), m_useColor(true) {
+Material::Material(const glm::vec3 &solidColor, std::string materialName)
+    : m_name(std::move(materialName)), m_type("color"), m_color(solidColor), m_useColor(true) {
     Logger::Log(LogLevel::INFO,
                 "Material '" + m_name + "' created with color: " +
                 std::to_string(m_color.x) + ", " +
@@ -45,6 +53,8 @@ void Material::Bind(ShaderManager &shaderManager, ShaderObj *shader) const {
     shaderManager.Bind(shader);
 
     shader->SetBool("useColor", m_useColor);
+    shader->SetBool("useNormal", false);
+    shader->SetBool("useHeight", false);
 
     if (m_useColor) {
         shader->SetVec3("material.color", m_color);
@@ -62,8 +72,18 @@ void Material::Bind(ShaderManager &shaderManager, ShaderObj *shader) const {
 
             if      (texType == "texture_diffuse")  number = std::to_string(diffuseNr++);
             else if (texType == "texture_specular") number = std::to_string(specularNr++);
-            else if (texType == "texture_normal")   number = std::to_string(normalNr++);
-            else if (texType == "texture_height")   number = std::to_string(heightNr++);
+
+            else if (texType == "texture_height") {
+                number = std::to_string(heightNr++);
+                shader->SetBool("useHeight", true);
+                shader->SetFloat("heightScale", m_heightScale);
+            }
+
+            else if (texType == "texture_normal") {
+                number = std::to_string(normalNr++);
+                shader->SetBool("useNormal", true);
+            }
+
 
             std::string uniformName = "material." + texType.append(number);
             shader->SetInt(uniformName, i);

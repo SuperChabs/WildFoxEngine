@@ -70,7 +70,7 @@ unsigned int TextureManager::LoadTextureFromFile(const char *path, bool gamma) {
     glGenTextures(1, &textureID);
 
     int width, height, nrComponents;
-    stbi_set_flip_vertically_on_load(true);
+    // stbi_set_flip_vertically_on_load(true);
     unsigned char *data = stbi_load(path, &width, &height, &nrComponents, 0);
     if (!data) {
         Logger::Log(LogLevel::ERROR, "Texture failed to load at path: " + std::string(path));

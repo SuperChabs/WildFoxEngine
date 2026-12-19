@@ -23,7 +23,7 @@ class SceneSerializer {
 public:
     explicit SceneSerializer(ECSWorld *w);
 
-    bool SaveScene(const std::string &filename, MaterialManager *materialManager, bool pretty = true);
+    bool SaveScene(const std::string &filename, const MaterialManager *materialManager, bool pretty = true);
     bool LoadScene(const std::string &filename, MaterialManager *materialManager, ModelManager *modelManager);
     void DeleteScene(const std::string &filename) const;
 
@@ -40,5 +40,5 @@ private:
 
     void SetupHierarchies(const json &sceneData, std::unordered_map<uint64_t, entt::entity> &createdEntities);
 
-    bool IsModelChild(ECSWorld *w, entt::entity entity);
+    static bool IsModelChild(ECSWorld *w, entt::entity entity);
 };

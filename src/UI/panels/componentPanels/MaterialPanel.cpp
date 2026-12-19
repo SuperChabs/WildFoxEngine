@@ -73,10 +73,10 @@ void MaterialPanel::RenderOpenMaterialDialog() {
     ImGui::Text("Name:");
     ImGui::InputTextWithHint("##name", "material", m_name, sizeof(m_name));
 
-    RenderOpenFileDialog("Diffuse Map##diff", m_diffusePath);
+    RenderOpenFileDialog("Diffuse Map##diff",  m_diffusePath);
+    RenderOpenFileDialog("Normal Map##norm",   m_normalPath);
+    RenderOpenFileDialog("Height Map##heig",   m_heightPath);
     RenderOpenFileDialog("Specular Map##spec", m_specularPath);
-    RenderOpenFileDialog("Normal Map##norm", m_normalPath);
-    RenderOpenFileDialog("Height Map##heig", m_heightPath);
 
     ImGui::Spacing();
 

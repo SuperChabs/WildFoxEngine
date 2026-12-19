@@ -57,6 +57,6 @@ void MaterialSerializer::ApplyMaterial(ECSWorld *ecs, entt::entity entity, const
     if (!ecs->HasComponent<c_Hierarchy>(entity))
         return;
 
-    ecs->ForEachChild(entity, [&](entt::entity child) { ApplyMaterial(ecs, child, material, data); });
+    ecs->ForEachChild(entity, [&](const entt::entity child) { ApplyMaterial(ecs, child, material, data); });
 
 }

@@ -31,6 +31,7 @@ Model *LoadModelFromFile(std::string &path, MaterialManager &materialManager) {
                             aiProcess_CalcTangentSpace     |
                             aiProcess_GenNormals           |
                             aiProcess_PreTransformVertices |
+                            aiProcess_FlipUVs              |
                             aiProcess_FixInfacingNormals;
 
     const aiScene *scene = importer.ReadFile(path, flags);
@@ -91,7 +92,9 @@ void CreateEntityFromModel(ECSWorld *pWorld, const Model *pModel, entt::entity &
 
         pWorld->ClearParent(meshEntity);
         pWorld->DestroyEntity(rEntity);
+
         rEntity = meshEntity;
+        pWorld->AddComponent<c_Model>(rEntity, filePath);
     }
 }
 

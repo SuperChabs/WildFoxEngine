@@ -22,9 +22,11 @@ class Material {
 
     bool m_useColor = false;
 
+    float m_heightScale = 0.03f;
+
 public:
-    explicit Material(const std::vector<Texture> &textures, const std::string &materialName = "unnamed");
-    explicit Material(const glm::vec3 &solidColor, const std::string &materialName = "unnamed");
+    explicit Material(const std::vector<Texture> &textures, std::string materialName = "unnamed");
+    explicit Material(const glm::vec3 &solidColor, std::string materialName = "unnamed");
 
     Material &operator=(const Material &rhs);
 
@@ -44,19 +46,21 @@ public:
         m_useColor = false;
     }
 
-    void SetColorUsing(const bool newUsing)          { m_useColor = newUsing; }
-    void SetName(const std::string &newName)         { m_name     = newName;  }
-    void SetType(const std::string &newType)         { m_type     = newType;  }
-    void SetRenderParams(const RenderParams &params) { m_params   = params;   }
-    void SetShaderObj(ShaderObj &shader)             { m_shader   = &shader;  }
+    void SetColorUsing(const bool newUsing)          { m_useColor    = newUsing; }
+    void SetName(const std::string &newName)         { m_name        = newName;  }
+    void SetType(const std::string &newType)         { m_type        = newType;  }
+    void SetRenderParams(const RenderParams &params) { m_params      = params;   }
+    void SetShaderObj(ShaderObj &shader)             { m_shader      = &shader;  }
+    void SetHeightScale(float scale)                 { m_heightScale = scale;    }
 
-    const std::vector<Texture> &GetTextures() const { return m_textures;        }
-    size_t GetTextureCount()                  const { return m_textures.size(); }
-    glm::vec3 GetColor()                      const { return m_color;           }
-    const std::string &GetName()              const { return m_name;            }
-    const std::string &GetType()              const { return m_type;            }
-    const RenderParams &GetParams()           const { return m_params;          }
-    ShaderObj *GetShaderObj()                 const { return m_shader;          }
+    [[nodiscard]] const std::vector<Texture> &GetTextures() const { return m_textures;        }
+    [[nodiscard]] size_t GetTextureCount()                  const { return m_textures.size(); }
+    [[nodiscard]] glm::vec3 GetColor()                      const { return m_color;           }
+    [[nodiscard]] const std::string &GetName()              const { return m_name;            }
+    [[nodiscard]] const std::string &GetType()              const { return m_type;            }
+    [[nodiscard]] const RenderParams &GetParams()           const { return m_params;          }
+    [[nodiscard]] ShaderObj *GetShaderObj()                 const { return m_shader;          }
+    [[nodiscard]] float GetHeightScale()                    const { return m_heightScale;     }
 
-    bool IsUsingColor() const { return m_useColor; }
+    [[nodiscard]] bool IsUsingColor() const { return m_useColor; }
 };

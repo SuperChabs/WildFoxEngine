@@ -88,6 +88,9 @@ std::shared_ptr<Material> MaterialManager::CreateTextureMaterial(const std::stri
             textures.push_back(diff);
         }
     }
+    else {
+        Logger::Log(LogLevel::ERROR, "No diffuse map found!");
+    }
 
     if (!specularPath.empty()) {
         unsigned int specularMap = m_textureManager->LoadTexture(specularPath);
@@ -197,7 +200,6 @@ void MaterialManager::RegisterCommands() {
     CommandManager::RegisterCommand("onCreateMaterial",
         [this](const CommandArgs &args) {
             const auto &name         = std::get<std::string>(args[0]);
-
             const auto &diffusePath  = std::get<std::string>(args[1]);
             const auto &specularPath = std::get<std::string>(args[2]);
             const auto &normalPath   = std::get<std::string>(args[3]);

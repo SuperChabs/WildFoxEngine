@@ -1,31 +1,46 @@
 {
-    "material": [
-        {
-            "name": "bricks",
-            "type": "texture",
-            "diffuse": "textures/bricks2.jpg",
-            "normal":  "textures/bricks2_normal.jpg",
-            "height":  "textures/bricks2_disp.jpg"
-        },
-        {
-            "name": "rust_metal",
-            "type": "texture",
-            "diffuse": "textures/rust_metal.jpg",
-            "normal":  "textures/rust_metal_normal.jpg",
-            "height":  "textures/rust_metal_height.jpg"
-        },
-        {
-            "name": "grass",
-            "type": "texture",
-            "diffuse": "textures/grass.png",
-            "cull": "none"
-        },
-        {
-            "name": "idk",
-            "type": "texture",
-            "diffuse": "textures/transparent.png",
-            "blend": "alpha",
-            "cull": "none"
-        }
-    ]
+  "material": [
+    {
+      "name": "bricks",
+      "type": "texture",
+      "diffuse": "textures/bricks2.jpg",
+      "normal": "textures/bricks2_normal.jpg",
+      "height": "textures/bricks2_disp.jpg"
+    },
+    {
+      "name": "rust_metal",
+      "type": "texture",
+      "diffuse": "textures/rust_metal.jpg",
+      "normal":  "textures/rust_metal_normal.jpg",
+      "height":  "textures/rust_metal_height.jpg"
+    },
+    {
+      "name": "grass",
+      "type": "texture",
+      "diffuse": "textures/grass.png",
+      "cull": "none"
+    },
+    {
+      "name": "ground",
+      "type": "texture",
+      "diffuse": "textures/ground_diff.jpg",
+      "normal": "textures/ground_normGL.jpg",
+      "height": "textures/ground_disp.jpg",
+      "cull": "none"
+    },
+    {
+      "name": "pavingStones",
+      "type": "texture",
+      "diffuse": "textures/paving.png",
+      "normal": "textures/paving_norm.png",
+      "height": "textures/paving_disp.png"
+    },
+    {
+      "name": "idk",
+      "type": "texture",
+      "diffuse": "textures/transparent.png",
+      "blend": "alpha",
+      "cull": "none"
+    }
+  ]
 }
