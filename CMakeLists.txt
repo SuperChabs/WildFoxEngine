@@ -252,8 +252,9 @@ FetchContent_Declare(imguitoastr
 )
 FetchContent_Declare(imguitexteditor
         GIT_REPOSITORY https://github.com/goossens/ImGuiColorTextEdit
-        GIT_TAG        master
-        GIT_SHALLOW    TRUE
+        # Pinned: upstream master removed Set/IsFindReplaceEnabled (used by UI/Editor.cpp)
+        GIT_TAG        04fb0b5eab590701115bf47167532c1a6bb76935
+        GIT_SHALLOW    FALSE
         SOURCE_SUBDIR  _none
 )
 FetchContent_Declare(lsp
@@ -362,59 +363,68 @@ target_include_directories(imguiTextEdit PUBLIC ${imguitexteditor_SOURCE_DIR})
 target_link_libraries(imguiTextEdit PUBLIC imgui::imgui lsp)
 
 # ==============================================================================
-# WildFoxEngine
+# Targets
+#
+#   WildFoxRuntime  static library: everything in src/ except the editor
+#                   (src/UI, src/editor) and the game entry (src/game).
+#                   Has no ImGui: an editor include here fails to compile.
+#   WildFoxEditor   src/UI + src/editor, links WildFoxRuntime + ImGui libs.
+#   WildFoxGame     src/game, links only WildFoxRuntime.
 # ==============================================================================
-file(GLOB_RECURSE WildFoxEngine_ALL_SOURCES CONFIGURE_DEPENDS "src/*.cpp" "src/*.c")
-list(FILTER WildFoxEngine_ALL_SOURCES EXCLUDE REGEX ".*/old/.*")
+set(WFE_EDITOR_DIRS_REGEX ".*/src/(UI|editor)/.*")
+set(WFE_GAME_DIRS_REGEX   ".*/src/game/.*")
 
-file(GLOB_RECURSE WildFoxEngine_ALL_HEADERS CONFIGURE_DEPENDS "src/*.h" "src/*.hpp")
-list(FILTER WildFoxEngine_ALL_HEADERS EXCLUDE REGEX ".*/old/.*")
+file(GLOB_RECURSE WFE_ALL_SOURCES CONFIGURE_DEPENDS
+        "src/*.cpp" "src/*.c" "src/*.h" "src/*.hpp")
+list(FILTER WFE_ALL_SOURCES EXCLUDE REGEX ".*/old/.*")
 
-file(GLOB_RECURSE WildFoxEngine_MODULES CONFIGURE_DEPENDS "src/*.cppm")
-list(FILTER WildFoxEngine_MODULES EXCLUDE REGEX ".*/old/.*")
+set(WFE_RUNTIME_SOURCES ${WFE_ALL_SOURCES})
+list(FILTER WFE_RUNTIME_SOURCES EXCLUDE REGEX "${WFE_EDITOR_DIRS_REGEX}")
+list(FILTER WFE_RUNTIME_SOURCES EXCLUDE REGEX "${WFE_GAME_DIRS_REGEX}")
 
-set(WildFoxEngine_SOURCES ${WildFoxEngine_ALL_SOURCES})
-if(WildFoxEngine_MODULES)
-    list(FILTER WildFoxEngine_SOURCES EXCLUDE REGEX ".*\\.cppm$")
-endif()
+set(WFE_EDITOR_SOURCES ${WFE_ALL_SOURCES})
+list(FILTER WFE_EDITOR_SOURCES INCLUDE REGEX "${WFE_EDITOR_DIRS_REGEX}")
 
-add_executable(${PROJECT_NAME}
-        ${WildFoxEngine_SOURCES}
-        ${WildFoxEngine_ALL_HEADERS}
+set(WFE_GAME_SOURCES ${WFE_ALL_SOURCES})
+list(FILTER WFE_GAME_SOURCES INCLUDE REGEX "${WFE_GAME_DIRS_REGEX}")
+
+set(WFE_PCH_HEADERS
+        <string>
+        <vector>
+        <unordered_map>
+        <memory>
+        <entt/entt.hpp>
+        <nlohmann/json.hpp>
+        <glad/glad.h>
+        <glm/glm.hpp>
+        <glm/gtc/quaternion.hpp>
 )
 
-foreach(MODULE ${WildFoxEngine_MODULES})
-    set_source_files_properties(${MODULE} PROPERTIES
-            SKIP_UNITY_BUILD_INCLUSION ON
-            SKIP_PRECOMPILE_HEADERS ON
-    )
-endforeach()
-
-if(WildFoxEngine_MODULES)
-    target_sources(${PROJECT_NAME}
-            PUBLIC FILE_SET CXX_MODULES FILES
-            ${WildFoxEngine_MODULES}
-    )
-    set_target_properties(${PROJECT_NAME} PROPERTIES
-            CXX_SCAN_FOR_MODULES ON
-            CXX_MODULE_STD ""
-    )
+# ---------- Paths baked into the binary ----------
+if(WFE_PORTABLE)
+    set(WFE_ASSETS_PATH  "assets")
+    set(WFE_PROJECT_ROOT ".")
+else()
+    if(WFE_ASSETS_MODE STREQUAL "SOURCE")
+        set(WFE_ASSETS_PATH "${CMAKE_SOURCE_DIR}/assets")
+    else()
+        set(WFE_ASSETS_PATH "${CMAKE_BINARY_DIR}/assets")
+    endif()
+    set(WFE_PROJECT_ROOT "${CMAKE_SOURCE_DIR}")
 endif()
 
-target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/src)
+# ---------- WildFoxRuntime ----------
+add_library(WildFoxRuntime STATIC ${WFE_RUNTIME_SOURCES})
 
-target_link_libraries(${PROJECT_NAME} PRIVATE
+target_include_directories(WildFoxRuntime PUBLIC ${CMAKE_SOURCE_DIR}/src)
+
+target_link_libraries(WildFoxRuntime PUBLIC
         OpenGL::GL
         glad::glad
         glfw
         glm::glm
         stb_image
         assimp::assimp
-        imgui::imgui
-        imguizmo::imguizmo
-        imguiTextEdit
-        imguiFileSelector
-        imguiToastr
         magic_enum::magic_enum
         EnTT::EnTT
         Angelscript::angelscript
@@ -423,56 +433,86 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
         OpenAL::OpenAL
         SndFile::sndfile
         nlohmann_json::nlohmann_json
-        lsp
 )
-if (WFE_USE_PCH)
-    target_precompile_headers(${PROJECT_NAME} PRIVATE
-            <string>
-            <vector>
-            <unordered_map>
-            <memory>
-            <entt/entt.hpp>
-            <nlohmann/json.hpp>
-            <glad/glad.h>
-            <glm/glm.hpp>
-            <glm/gtc/quaternion.hpp>
-    )
-endif ()
 
-# ---------- Compiler / platform specific settings ----------
+target_compile_definitions(WildFoxRuntime PUBLIC
+        ASSETS_PATH="${WFE_ASSETS_PATH}"
+        PROJECT_ROOT="${WFE_PROJECT_ROOT}"
+        GLM_ENABLE_EXPERIMENTAL
+        GLM_FORCE_XYZW_ONLY
+)
+
 if(MSVC)
-    target_compile_options(${PROJECT_NAME} PRIVATE
+    target_compile_options(WildFoxRuntime PUBLIC
             /utf-8              # source and execution charset = UTF-8
-            /MP                 # parallel compilation inside one target
             /Zc:__cplusplus     # report the real __cplusplus value
     )
+    target_compile_options(WildFoxRuntime PRIVATE /MP)
 else()
     # Generator expression so it also works with multi-config generators.
-    target_compile_options(${PROJECT_NAME} PRIVATE
+    target_compile_options(WildFoxRuntime PUBLIC
             $<$<CONFIG:Debug>:-O0 -g -fno-omit-frame-pointer>
     )
 endif()
 
 if(WIN32)
-    target_compile_definitions(${PROJECT_NAME} PRIVATE
+    target_compile_definitions(WildFoxRuntime PUBLIC
             NOMINMAX
             WIN32_LEAN_AND_MEAN
             _CRT_SECURE_NO_WARNINGS
     )
-
-    # Copy the DLLs the exe depends on (OpenAL, ...) next to it. Static
-    # libraries produce no DLLs; in that case the command is a no-op.
-    add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E
-            $<IF:$<BOOL:$<TARGET_RUNTIME_DLLS:${PROJECT_NAME}>>,copy_if_different,true>
-            $<TARGET_RUNTIME_DLLS:${PROJECT_NAME}>
-            $<TARGET_FILE_DIR:${PROJECT_NAME}>
-            COMMAND_EXPAND_LISTS
-            COMMENT "Copying runtime DLLs"
-    )
 endif()
 
-# target_compile_options(WildFoxEngine PRIVATE -Wall -Wextra)
+if(WFE_USE_PCH)
+    target_precompile_headers(WildFoxRuntime PRIVATE ${WFE_PCH_HEADERS})
+endif()
+
+# ---------- WildFoxEditor ----------
+add_executable(WildFoxEditor ${WFE_EDITOR_SOURCES})
+
+target_link_libraries(WildFoxEditor PRIVATE
+        WildFoxRuntime
+        imgui::imgui
+        imguizmo::imguizmo
+        imguiTextEdit
+        imguiFileSelector
+        imguiToastr
+        lsp
+)
+
+if(WFE_USE_PCH)
+    target_precompile_headers(WildFoxEditor PRIVATE ${WFE_PCH_HEADERS})
+endif()
+
+if(MSVC)
+    target_compile_options(WildFoxEditor PRIVATE /MP)
+endif()
+
+# ---------- WildFoxGame ----------
+add_executable(WildFoxGame ${WFE_GAME_SOURCES})
+
+target_link_libraries(WildFoxGame PRIVATE WildFoxRuntime)
+
+set(WFE_EXECUTABLES WildFoxEditor WildFoxGame)
+
+foreach(exe ${WFE_EXECUTABLES})
+    set_target_properties(${exe} PROPERTIES
+            VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
+    )
+
+    if(WIN32)
+        # Copy the DLLs the exe depends on (OpenAL, ...) next to it. Static
+        # libraries produce no DLLs; in that case the command is a no-op.
+        add_custom_command(TARGET ${exe} POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E
+                $<IF:$<BOOL:$<TARGET_RUNTIME_DLLS:${exe}>>,copy_if_different,true>
+                $<TARGET_RUNTIME_DLLS:${exe}>
+                $<TARGET_FILE_DIR:${exe}>
+                COMMAND_EXPAND_LISTS
+                COMMENT "Copying runtime DLLs for ${exe}"
+        )
+    endif()
+endforeach()
 
 # ---------- Assets ----------
 # The old setup ran copy_directory after EVERY build (full copy + relink-like
@@ -524,46 +564,26 @@ if(WFE_ASSETS_NEED_COPY)
             COMMENT "Syncing assets"
             VERBATIM
     )
-    add_dependencies(${PROJECT_NAME} wfe_assets)
+    foreach(exe ${WFE_EXECUTABLES})
+        add_dependencies(${exe} wfe_assets)
+    endforeach()
 endif()
-
-set_target_properties(${PROJECT_NAME} PROPERTIES
-        VS_DEBUGGER_WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
-)
-
-# ---------- Paths baked into the binary ----------
-if(WFE_PORTABLE)
-    set(WFE_ASSETS_PATH  "assets")
-    set(WFE_PROJECT_ROOT ".")
-else()
-    if(WFE_ASSETS_MODE STREQUAL "SOURCE")
-        set(WFE_ASSETS_PATH "${WFE_ASSETS_SRC}")
-    else()
-        set(WFE_ASSETS_PATH "${WFE_ASSETS_DST}")
-    endif()
-    set(WFE_PROJECT_ROOT "${CMAKE_SOURCE_DIR}")
-endif()
-
-target_compile_definitions(${PROJECT_NAME} PRIVATE
-        ASSETS_PATH="${WFE_ASSETS_PATH}"
-        PROJECT_ROOT="${WFE_PROJECT_ROOT}"
-        GLM_ENABLE_EXPERIMENTAL
-        GLM_FORCE_XYZW_ONLY
-)
 
 # ==============================================================================
 # Install / package: Linux portable release
 # ==============================================================================
 if(WFE_PORTABLE AND UNIX AND NOT APPLE)
     if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-        target_link_options(${PROJECT_NAME} PRIVATE -static-libstdc++ -static-libgcc)
+        foreach(exe ${WFE_EXECUTABLES})
+            target_link_options(${exe} PRIVATE -static-libstdc++ -static-libgcc)
+        endforeach()
     endif()
 
-    set_target_properties(${PROJECT_NAME} PROPERTIES
+    set_target_properties(${WFE_EXECUTABLES} PROPERTIES
             INSTALL_RPATH "$ORIGIN/lib"
     )
 
-    install(TARGETS ${PROJECT_NAME}
+    install(TARGETS ${WFE_EXECUTABLES}
             RUNTIME_DEPENDENCY_SET wfe_runtime_deps
             RUNTIME DESTINATION .
     )
@@ -597,10 +617,12 @@ if(WFE_PORTABLE AND WIN32)
         include(InstallRequiredSystemLibraries)
     elseif(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
         # MinGW: avoid shipping libstdc++/libgcc/winpthread DLLs.
-        target_link_options(${PROJECT_NAME} PRIVATE -static)
+        foreach(exe ${WFE_EXECUTABLES})
+            target_link_options(${exe} PRIVATE -static)
+        endforeach()
     endif()
 
-    install(TARGETS ${PROJECT_NAME}
+    install(TARGETS ${WFE_EXECUTABLES}
             RUNTIME_DEPENDENCY_SET wfe_runtime_deps
             RUNTIME DESTINATION .
     )

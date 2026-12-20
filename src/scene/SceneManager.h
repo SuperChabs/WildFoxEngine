@@ -9,7 +9,7 @@
 
 class SceneManager {
     ECSWorld *m_ecs;
-    bool m_IsPlayMode = false;
+    bool m_IsPlayMode = true;
     bool m_IsDebugPaused = false;
 
     std::string m_currentScenePath;

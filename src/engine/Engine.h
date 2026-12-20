@@ -11,7 +11,6 @@
 #include "core/ModuleManager.h"
 #include "rendering/RenderingModule.h"
 #include "resource/ResourceModule.h"
-#include "UI/UIModule.h"
 #include "ECS/ECSModule.h"
 #include "scene/SceneModule.h"
 #include "physics/PhysicsModule.h"
@@ -28,25 +27,25 @@
 class Engine : public Application {
     std::unique_ptr<EditorCommandHandler> m_ech;
 
+    entt::entity gameCam = entt::null;
+
+public:
+    Engine(int w, int h, const char* title);
+
+protected:
     ModuleManager   *mm{};
 
     CoreModule      *m_coreModule{};
     RenderingModule *m_renderingModule{};
     ResourceModule  *m_resourceModule{};
-    UIModule        *m_uiModule{};
     ECSModule       *m_ecsModule{};
     ScriptModule    *m_scriptModule{};
     SceneModule     *m_sceneModule{};
     PhysicsModule   *m_physicsModule{};
     AudioModule     *m_audioModule{};
 
-    entt::entity gameCam = entt::null;
+    GLFWwindow *m_glfwWin{};
 
-    static void FramebufferSizeCallback(GLFWwindow *window, int width, int height);
-    static void MouseCallback(GLFWwindow *window, double xPos, double yPos);
-    // static void MouseButtonCallback(GLFWwindow *window, int button, int action, int mods);
-
-protected:
     /**
      * @brief Initialize game engine
      * Initialize Modules and other stuff that wasn't initialized
@@ -55,32 +54,41 @@ protected:
      */
     bool OnInitialize() override;
 
+    virtual bool OnInitializeHeir() { return true; }
+
     void OnSimulation(float deltaTime) override;
 
     void OnUpdate(float deltaTime) override;
 
-    /**
-     * @brief Render scene into framebuffer
-     */
     void OnRender() override;
+    void OnRenderScene(GLuint framebufferID, glm::vec2 viewportSize) const;
 
-    /**
-     * @brief Shutdown classes needed to shut down by hand
-     */
     void OnShutdown() override;
 
     bool ShouldAllowCameraControl() const override;
 
-public:
-    Engine(int w, int h, const char* title);
-
-private:
     /// @brief Registers and initializes a module
     /// @return the module, or nullptr if a required module failed to initialize
     template<typename T, typename... Args>
-    T *InitModule(Args &&... args);
+    T *InitModule(Args &&... args) {
+        T *module = mm->RegisterModule<T>(std::forward<Args>(args)...);
+        if (module->Initialize())
+            return module;
 
+        if (module->IsRequired()) {
+            Logger::Log(LogLevel::CRITICAL, std::string(module->GetName()) + " failed to initialize");
+            return nullptr;
+        }
+
+        Logger::Log(LogLevel::WARNING, std::string("Optional module failed to initialize: ") + module->GetName());
+        return module;
+    }
+
+private:
     void ProcessInput();
 
     void RegistrateCoreCommands();
+
+    static void FramebufferSizeCallback(GLFWwindow *window, int width, int height);
+    static void MouseCallback(GLFWwindow *window, double xPos, double yPos);
 };

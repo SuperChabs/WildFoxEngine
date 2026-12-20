@@ -38,7 +38,6 @@ bool UIModule::OnInitialize() {
 
 void UIModule::Update(float /*deltaTime*/) {
     const auto &renderer        = mm->GetModule<RenderingModule>()->GetRenderer();
-    const auto &shaderManager   = mm->GetModule<ResourceModule>()->GetShaderManager();
     const auto &matManager      = mm->GetModule<ResourceModule>()->GetMaterialManager();
     const auto &serializer      = mm->GetModule<SceneModule>()->GetSceneSerializer();
     const auto &physicsModule   = mm->GetModule<PhysicsModule>();

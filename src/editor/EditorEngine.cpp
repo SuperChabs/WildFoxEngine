@@ -1,0 +1,33 @@
+/**
+ * @file EditorEngine.cpp
+ * @brief
+ *
+ * @author SuperChabs
+ * @date 20.12.26
+ */
+
+#include "EditorEngine.h"
+
+#include <imgui.h>
+
+bool EditorEngine::OnInitializeHeir() {
+    m_uiModule = InitModule<UIModule>(m_ecsModule->GetECS(), mm, m_glfwWin);
+    if (!m_uiModule) return false;
+
+    m_sceneModule->GetSceneManager()->SetPlayMode(false);
+    m_physicsModule->SetShouldUpdate(false);
+
+    CommandManager::ExecuteCommand("onDebugPauseToggle", {});
+
+    return true;
+}
+
+void EditorEngine::OnRender() {
+    const auto &debugOverlay = m_uiModule->GetDebugOverlay();
+
+    const auto &editorFB = debugOverlay->GetGameFramebuffer();
+    const ImVec2 viewportSize = debugOverlay->GetGameViewportSize();
+
+    if (debugOverlay->GetGameViewportWindow()->IsOpen())
+        OnRenderScene(editorFB->GetID(), {viewportSize.x, viewportSize.y});
+}

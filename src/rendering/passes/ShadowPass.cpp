@@ -5,7 +5,6 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include "ECS/components/Rendering.h"
-#include "UI/UICameraController.h"
 #include "core/logging/Logger.h"
 #include "rendering/GpuData.h"
 #include "rendering/core/RenderStates.h"

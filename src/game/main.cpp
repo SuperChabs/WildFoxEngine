@@ -2,7 +2,7 @@
 #include "core/logging/Logger.h"
 
 int main() {
-    const auto title = "WildFox Engine";
+    const auto title = "WildFox Game";
 
     Engine e(1640, 800, title);
 

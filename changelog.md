@@ -244,3 +244,8 @@ long time no see. im in 11th Grade now and it seems not so difficult as i expect
 ##### 19.12.2026
 - parallax mapping is now working. Hell yeah
 - i forgot to write a date on last commits
+
+### v0.16
+##### 20.12.2026
+- idk, editor and game are different build targets now. Thus, i
+ can build like games or whatever

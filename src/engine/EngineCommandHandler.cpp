@@ -4,24 +4,25 @@
 #include <string>
 #include "../rendering/Light.h"
 #include "ECS/components/Audio.h"
+#include "ECS/components/Camera.h"
 #include "ECS/components/Icon.h"
+#include "ECS/components/Light.h"
+#include "ECS/components/Physics.h"
 #include "ECS/components/Rendering.h"
+#include "ECS/components/Transform.h"
 #include "core/CommandManager.h"
 #include "core/logging/Logger.h"
 
-EditorCommandHandler::EditorCommandHandler(ModuleManager *mm)
-    : m_moduleManger(mm) {
+EditorCommandHandler::EditorCommandHandler(ModuleManager *mm) : m_moduleManger(mm) {
     m_sceneModule = m_moduleManger->GetModule<SceneModule>();
     m_ecsModule = m_moduleManger->GetModule<ECSModule>();
     m_resModule = m_moduleManger->GetModule<ResourceModule>();
-    m_uiModule = m_moduleManger->GetModule<UIModule>();
 }
 
 void EditorCommandHandler::RegisterAllCommands() {
     RegisterObjectCommands();
     RegisterLightCommands();
     RegisterSceneCommands();
-    RegisterScriptCommands();
 }
 
 void EditorCommandHandler::RegisterObjectCommands() const {
@@ -132,7 +133,7 @@ void EditorCommandHandler::RegisterObjectCommands() const {
     CommandManager::RegisterCommand("onCreateCamera", [this](const CommandArgs &) {
         auto *ecs = m_ecsModule->GetECS();
         const auto newCam = ecs->CreateCamera("Camera", false);
-        const auto view = ecs->GetRegistry().view < c_Camera > ();
+        const auto view = ecs->GetRegistry().view<c_Camera> ();
 
         if (view.size() == 1)
             ecs->GetComponent<c_Camera>(newCam).isMainCamera = true;
@@ -272,109 +273,4 @@ void EditorCommandHandler::RegisterSceneCommands() const {
                     Logger::Log(LogLevel::INFO, "  - " + scene);
             }
         });
-}
-
-void EditorCommandHandler::RegisterScriptCommands() const {
-    CommandManager::RegisterCommand("onAttachScript",
-                                    [this](const CommandArgs &args) {
-                                        /*
-        if (args.empty())
-        {
-            Logger::Log(LogLevel::ERROR,
-                "onAttachScript requires script path");
-            return;
-        }
-
-        entt::entity selected = m_uiModule->GetEditorLayout()->GetSelectedEntity();
-        if (selected == entt::null || !m_ecsModule->GetECS()->IsValid(selected))
-        {
-            Logger::Log(LogLevel::WARNING, "No entity selected");
-            return;
-        }
-
-        std::string scriptPath = std::get<std::string>(args[0]);
-
-        auto* ecs = m_ecsModule->GetECS();
-
-        if (ecs->HasComponent<ScriptComponent>(selected))
-        {
-            auto& script = ecs->GetComponent<ScriptComponent>(selected);
-
-            if (script.ctx)
-            {
-                script.ctx->Release();
-                script.ctx = nullptr;
-            }
-            if (script.module)
-            {
-                script.module->GetEngine()->DiscardModule(script.module->GetName());
-                script.module = nullptr;
-            }
-            script.fnOnStart  = nullptr;
-            script.fnOnUpdate = nullptr;
-            script.fnOnStop   = nullptr;
-
-            script.scriptPath = scriptPath;
-            script.active = true;
-            script.loaded = false;
-            script.failed = false;
-
-            Logger::Log(LogLevel::INFO,
-                "Script updated: " + scriptPath);
-        }
-        else
-        {
-            auto& script = ecs->AddComponent<ScriptComponent>(selected);
-
-            script.scriptPath = scriptPath;
-            script.loaded = false;
-            script.failed = false;
-
-            Logger::Log(LogLevel::INFO,
-                "Script attached: " + scriptPath);
-        }
-        */
-                                    });
-
-    CommandManager::RegisterCommand("onRemoveScript",
-                                    [this](const CommandArgs &) {
-                                        /*
-        entt::entity selected = m_uiModule->GetEditorLayout()->GetSelectedEntity();
-        if (selected == entt::null || !m_ecsModule->GetECS()->IsValid(selected))
-        {
-            Logger::Log(LogLevel::WARNING, "No entity selected");
-            return;
-        }
-
-        if (m_ecsModule->GetECS()->HasComponent<ScriptComponent>(selected))
-        {
-            auto& script = m_ecsModule->GetECS()->GetComponent<ScriptComponent>(selected);
-
-            if (script.loaded && script.fnOnStop)
-            {
-                script.ctx->Prepare(script.fnOnStop);
-                if (script.ctx->Execute() == asEXECUTION_EXCEPTION)
-                    Logger::Log(LogLevel::WARNING, "Error in script OnStop");
-            }
-
-            if (script.ctx)
-            {
-                script.ctx->Release();
-                script.ctx = nullptr;
-            }
-            if (script.module)
-            {
-                script.module->GetEngine()->DiscardModule(script.module->GetName());
-                script.module = nullptr;
-            }
-
-            m_ecsModule->GetECS()->RemoveComponent<ScriptComponent>(selected);
-            Logger::Log(LogLevel::INFO, "Script removed from entity");
-        }
-        else
-        {
-            Logger::Log(LogLevel::WARNING, "Entity has no script component");
-        }
-        */
-                                    });
 }

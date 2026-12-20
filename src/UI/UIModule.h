@@ -9,7 +9,6 @@
 #include "core/ModuleManager.h"
 #include "UI/ImGuiManager.h"
 #include "ECS/World.h"
-#include "scene/SceneManager.h"
 #include "DebugOverlay.h"
 #include "UI/EditorCamera.h"
 

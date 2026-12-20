@@ -2,8 +2,7 @@
 
 #include "rendering/core/RenderStates.h"
 
-UIPass::UIPass(ShaderManager *sm)
-    : RenderPass("UIPass", sm) {
+UIPass::UIPass(ShaderManager *sm) : RenderPass("UIPass", sm) {
 }
 
 void UIPass::Setup() {
