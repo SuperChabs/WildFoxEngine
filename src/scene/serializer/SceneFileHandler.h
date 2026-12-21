@@ -24,7 +24,7 @@ class SceneFileHandler {
     static constexpr auto META_FILE = "meta.json";
 
 public:
-    explicit SceneFileHandler(const std::string &directory = "../saves/");
+    explicit SceneFileHandler(const std::string &directory = "levels/");
 
     [[nodiscard]] static std::string EnsureJsonExtension(const std::string &filename) ;
     [[nodiscard]] static bool EnsureDirectoryExists(const std::string &path);

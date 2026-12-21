@@ -4,8 +4,9 @@
 
 #include <imgui.h>
 
-#include "FileSelector.h"
 #include "ECS/components/Audio.h"
+#include "FileSelector.h"
+#include "core/FilePath.h"
 
 void AudioPanel::Render(ECSWorld *ecs, entt::entity entity) {
     const bool hasSource = ecs->HasComponent<c_AudioSource>(entity);
@@ -64,5 +65,5 @@ void AudioPanel::RenderOpenFileDialog(const std::string &name, std::string &path
 
     if (dialog.Render())
         if (dialog.SelectedOpenFile())
-            path = dialog.GetSelectedPath().generic_string();
+            path = FilePath::AbsoluteToRelative(dialog.GetSelectedPath().generic_string());
 }

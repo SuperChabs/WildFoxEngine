@@ -18,11 +18,6 @@ Material::Material(const std::vector<Texture> &textures, std::string materialNam
         Logger::Log(LogLevel::INFO,
                     "Material '" + m_name + "' created with " + std::to_string(textures.size()) + " textures");
     }
-
-    CommandManager::RegisterCommand("uiSetHeightScale", [this](const CommandArgs &args) {
-        const auto *newScale = GetArg<float>(args, 0, "uiSetHeightScale");
-        m_heightScale = *newScale;
-    });
 }
 
 Material::Material(const glm::vec3 &solidColor, std::string materialName)

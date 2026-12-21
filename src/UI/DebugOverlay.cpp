@@ -4,7 +4,6 @@
 
 #include <glm/glm.hpp>
 
-#include "core/logging/Logger.h"
 #include "ECS/components/Audio.h"
 #include "ECS/components/Icon.h"
 #include "ECS/components/Light.h"
@@ -12,6 +11,8 @@
 #include "ECS/components/Physics.h"
 #include "ECS/components/Rendering.h"
 #include "ECS/components/Script.h"
+#include "core/FilePath.h"
+#include "core/logging/Logger.h"
 
 namespace fs = std::filesystem;
 using namespace entt::literals;
@@ -550,13 +551,13 @@ void DebugOverlay::RefreshAvailableScenes(SceneSerializer &ss) {
 }
 
 std::vector<std::string> DebugOverlay::GetAvailableObjects() {
-    std::string folderPath = "../assets/objects/";
+    const auto &folderPath = FilePath::RelativeToAbsolute("assets/objects/");
     std::vector<std::string> filePaths;
 
     try {
-        for (const auto &entry: fs::recursive_directory_iterator(folderPath))
+        for (const auto &entry : fs::recursive_directory_iterator(folderPath))
             if (entry.is_regular_file())
-                filePaths.push_back(entry.path().string());
+                filePaths.push_back(FilePath::AbsoluteToRelative(entry.path().string()));
     } catch (std::exception &e) {
         Logger::Log(LogLevel::ERROR, e.what());
     }

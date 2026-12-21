@@ -14,7 +14,7 @@
 
 class ModelManager {
     std::unordered_map<std::string, std::shared_ptr<Model>> loadedModels;
-    std::string assetsPath = "../assets/objects/";
+
     MaterialManager *m_materialManager;
 
 public:
@@ -29,10 +29,8 @@ public:
     void CleanupUnused();
 
     void UnloadAll();
-    void SetAssetsPath(const std::string &path) { assetsPath = path; }
 
     bool IsLoaded(const std::string &filepath) const { return loadedModels.contains(filepath); }
-    const std::string &GetAssetsPath() const { return assetsPath; }
     size_t GetLoadedCount() const { return loadedModels.size(); }
 
     std::vector<std::string> GetLoadedModelNames() const {

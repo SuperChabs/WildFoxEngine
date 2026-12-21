@@ -20,9 +20,9 @@ class ShaderManager {
 
     GLuint             m_currentShader = 0;
 
-    constexpr static auto RUNTIME_PATH             = "../assets/shaders/";
-    constexpr static auto SOURCE_PATH              = "../assets/shaders/";
-    constexpr static auto SHADER_CONFIGS_FILE_PATH = "../assets/configs/shaders.json";
+    constexpr static auto RUNTIME_PATH             = "assets/shaders/";
+    constexpr static auto SOURCE_PATH              = "assets/shaders/";
+    constexpr static auto SHADER_CONFIGS_FILE_PATH = "assets/configs/shaders.json";
 
 public:
     ~ShaderManager();

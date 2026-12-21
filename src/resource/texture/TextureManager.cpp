@@ -3,6 +3,8 @@
 #include <glad/glad.h>
 #include <stb_image.h>
 
+#include "core/FilePath.h"
+
 TextureManager::~TextureManager() {
     UnloadAll();
 }
@@ -70,8 +72,8 @@ unsigned int TextureManager::LoadTextureFromFile(const char *path, bool gamma) {
     glGenTextures(1, &textureID);
 
     int width, height, nrComponents;
-    // stbi_set_flip_vertically_on_load(true);
-    unsigned char *data = stbi_load(path, &width, &height, &nrComponents, 0);
+    const auto fullPath = FilePath::RelativeToAbsolute(path);
+    unsigned char *data = stbi_load(fullPath.c_str(), &width, &height, &nrComponents, 0);
     if (!data) {
         Logger::Log(LogLevel::ERROR, "Texture failed to load at path: " + std::string(path));
         return 0;
@@ -104,14 +106,15 @@ unsigned int TextureManager::LoadCubemapFromFiles(const std::vector<std::string>
     int width, height, nrComponents;
     stbi_set_flip_vertically_on_load(false);
     for (unsigned int i = 0; i < faces.size(); i++) {
-        unsigned char *data = stbi_load(faces[i].c_str(), &width, &height, &nrComponents, 0);
+        const auto fullPath = FilePath::RelativeToAbsolute(faces[i]);
+        unsigned char *data = stbi_load(fullPath.c_str(), &width, &height, &nrComponents, 0);
         if (data) {
-            GLenum format = (nrComponents == 4) ? GL_RGBA : GL_RGB;
+            const GLenum format = nrComponents == 4 ? GL_RGBA : GL_RGB;
             glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i,
                          0, format, width, height, 0, format, GL_UNSIGNED_BYTE, data);
             stbi_image_free(data);
         } else {
-            Logger::Log(LogLevel::ERROR, "Cubemap texture failed to load at path: " + faces[i]);
+            Logger::Log(LogLevel::ERROR, "CubeMap texture failed to load at path: " + fullPath.string());
             return 0;
         }
     }

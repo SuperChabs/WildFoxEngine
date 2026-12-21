@@ -1,7 +1,8 @@
 #include "ModelManager.h"
 
-#include "core/logging/Logger.h"
 #include "core/CommandManager.h"
+#include "core/FilePath.h"
+#include "core/logging/Logger.h"
 
 ModelManager::ModelManager(MaterialManager *materialManager) : m_materialManager(materialManager) {
     CommandManager::RegisterCommand("onModelManagerCacheCleaning",
@@ -20,11 +21,9 @@ entt::entity ModelManager::Load(const std::string &filepath, ECSWorld *world, co
         return entt::null;
     }
 
-    std::string fullPath = assetsPath + filepath;
-
     Model *rawModel = nullptr;
     if (const auto it = loadedModels.find(filepath); it == loadedModels.end()) {
-        rawModel = ModelLoader::LoadModelFromFile(fullPath, *m_materialManager);
+        rawModel = ModelLoader::LoadModelFromFile(filepath, *m_materialManager);
 
         if (!rawModel) {
             Logger::Log(LogLevel::ERROR, "Failed to load model: " + filepath);

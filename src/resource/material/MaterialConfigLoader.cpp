@@ -2,13 +2,14 @@
 
 #include <fstream>
 
+#include "core/FilePath.h"
 #include "core/logging/Logger.h"
 
-const std::vector<MaterialConfig> &MaterialConfigLoader::LoadMaterialConfigs(
-    TextureManager &textureManager, const std::string &path) {
+const std::vector<MaterialConfig> &MaterialConfigLoader::LoadMaterialConfigs(const std::string &path) {
     materialConfigs.clear();
 
-    std::ifstream f(path);
+    const auto fullPath = FilePath::RelativeToAbsolute(path);
+    std::ifstream f(fullPath);
     if (!f.is_open()) {
         Logger::Log(LogLevel::ERROR, LogCategory::RENDERING, "Failed to open material JSON file: " + path);
         return materialConfigs;

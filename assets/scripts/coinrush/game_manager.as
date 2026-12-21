@@ -41,5 +41,6 @@ void OnUpdate(float dt)
         StopSound(self);
         PlayOneShot("assets/sounds/monste-scream.wav");
         Log("YOU WIN! Time: " + elapsed + " s");
+        LoadScene("scene");
     }
 }

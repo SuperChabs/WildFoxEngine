@@ -1,12 +1,17 @@
 #include "Engine.h"
 
-#include <glm/glm.hpp>
+#include <filesystem>
+#include <fstream>
 
-#include "core/platform/Input.h"
-#include "core/CommandManager.h"
-#include "core/logging/Logger.h"
-#include "EngineCommandHandler.h"
+#include <glm/glm.hpp>
+#include <nlohmann/json.hpp>
+
 #include "ECS/components/Metadata.h"
+#include "EngineCommandHandler.h"
+#include "core/CommandManager.h"
+#include "core/FilePath.h"
+#include "core/logging/Logger.h"
+#include "core/platform/Input.h"
 #include "prefabs/PrefabsCommands.h"
 
 void Engine::FramebufferSizeCallback(GLFWwindow *window, const int width, const int height) {
@@ -69,6 +74,8 @@ bool Engine::OnInitialize() {
     gameCam = m_ecsModule->GetECS()->CreateCamera("Game Camera", true);
     m_ecsModule->GetECS()->AddComponent<c_Persistent>(gameCam);
 
+    if (!OnStart()) return false;
+
     Logger::Log(LogLevel::INFO, "==================================");
     Logger::Log(LogLevel::INFO, "Engine initialized successfully");
 
@@ -83,7 +90,49 @@ void Engine::OnSimulation(const float deltaTime) {
 void Engine::OnUpdate(const float deltaTime) {
     ProcessInput();
 
+    if (const auto scene = m_sceneModule->GetSceneManager()->ConsumeSceneRequest())
+        LoadGameScene(*scene);
+
     mm->UpdateAll(deltaTime);
+}
+
+bool Engine::OnStart() {
+    const auto fullPath = FilePath::RelativeToAbsolute(GAME_CONFIG_PATH);
+    std::ifstream file(fullPath);
+    if (!file.is_open()) {
+        Logger::Log(LogLevel::ERROR, std::string("Failed to open game config: ") + fullPath.string());
+        return false;
+    }
+
+    const auto config = nlohmann::json::parse(file, nullptr, false);
+    if (config.is_discarded() || !config.contains("startScene")) {
+        Logger::Log(LogLevel::ERROR, "Game config has no startScene");
+        return false;
+    }
+
+    return LoadGameScene(config["startScene"].get<std::string>());
+}
+
+bool Engine::LoadGameScene(const std::string &name) {
+    auto *sceneManager = m_sceneModule->GetSceneManager();
+    auto *serializer   = m_sceneModule->GetSceneSerializer();
+
+    sceneManager->StopPlayMode();
+
+    CommandManager::ExecuteCommand("onModelManagerCacheCleaning", {});
+
+    const std::string filename = name + ".json";
+    if (!serializer->LoadScene(filename, m_resourceModule->GetMaterialManager(), m_resourceModule->GetModelManager())) {
+        Logger::Log(LogLevel::ERROR, "Failed to load game scene: " + name);
+        return false;
+    }
+
+    sceneManager->SetCurrentScenePath((std::filesystem::path(serializer->GetSavesDirectory()) / name).string());
+    sceneManager->StartPlayMode();
+    m_physicsModule->SetShouldUpdate(true);
+
+    Logger::Log(LogLevel::INFO, "Game scene loaded: " + name);
+    return true;
 }
 
 void Engine::OnRender() {

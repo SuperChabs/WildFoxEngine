@@ -19,9 +19,10 @@ bool ScriptModule::OnInitialize() {
         try {
             auto *world       = m_moduleManager->GetModule<ECSModule>()->GetECS();
             auto *input       = m_moduleManager->GetModule<CoreModule>()->GetInput();
-            auto *audioSystem = m_moduleManager->GetModule<AudioModule>()->GetAudioSystem();
+            auto *audioSystem  = m_moduleManager->GetModule<AudioModule>()->GetAudioSystem();
+            auto *sceneManager = m_moduleManager->GetModule<SceneModule>()->GetSceneManager();
 
-            InitAS(world, input, audioSystem);
+            InitAS(world, input, audioSystem, sceneManager);
             Logger::Log(LogLevel::INFO, "AngelScript initialized successfully");
         } catch (const std::exception &e) {
             Logger::Log(LogLevel::ERROR, "Failed to initialize AngelScript: " + std::string(e.what()));

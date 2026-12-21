@@ -19,9 +19,9 @@ class MaterialManager {
 
     MaterialConfigLoader m_configLoader;
 
-    constexpr static auto RUNTIME_PATH         = "../assets/";
-    constexpr static auto SOURCE_PATH          = "../assets/";
-    constexpr static auto MATERIAL_CONFIG_PATH = "../assets/configs/materials.json";
+    constexpr static auto RUNTIME_PATH         = "assets/";
+    constexpr static auto SOURCE_PATH          = "assets/";
+    constexpr static auto MATERIAL_CONFIG_PATH = "assets/configs/materials.json";
 
 public:
     explicit MaterialManager(TextureManager *tm, ShaderManager *sm);

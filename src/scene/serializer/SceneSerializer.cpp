@@ -9,7 +9,7 @@
 #include "scene/serializer/components/HierarchyDeserializer.h"
 
 SceneSerializer::SceneSerializer(ECSWorld *w)
-    : world(w), fileHandler("../saves/") {
+    : world(w), fileHandler("levels/") {
 }
 
 bool SceneSerializer::SaveScene(const std::string &filename, const MaterialManager *materialManager, bool pretty) {

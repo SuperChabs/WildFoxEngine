@@ -2,6 +2,7 @@
 
 #include "ECS/components/Rendering.h"
 #include "FileSelector.h"
+#include "core/FilePath.h"
 #include "core/logging/Logger.h"
 
 void MaterialPanel::Render(ECSWorld *ecs, entt::entity entity, MaterialManager *materialManager) {
@@ -115,5 +116,5 @@ void MaterialPanel::RenderOpenFileDialog(const std::string &name, std::string &p
 
     if (dialog.Render())
         if (dialog.SelectedOpenFile())
-            path = dialog.GetSelectedPath().generic_string();
+            path = FilePath::AbsoluteToRelative(dialog.GetSelectedPath().generic_string());
 }

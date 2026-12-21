@@ -29,6 +29,8 @@ class Engine : public Application {
 
     entt::entity gameCam = entt::null;
 
+    constexpr static auto GAME_CONFIG_PATH = "assets/configs/game.json";
+
 public:
     Engine(int w, int h, const char* title);
 
@@ -55,6 +57,9 @@ protected:
     bool OnInitialize() override;
 
     virtual bool OnInitializeHeir() { return true; }
+    virtual bool OnStart();
+
+    virtual bool LoadGameScene(const std::string &name);
 
     void OnSimulation(float deltaTime) override;
 

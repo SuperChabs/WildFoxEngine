@@ -31,3 +31,8 @@ void EditorEngine::OnRender() {
     if (debugOverlay->GetGameViewportWindow()->IsOpen())
         OnRenderScene(editorFB->GetID(), {viewportSize.x, viewportSize.y});
 }
+
+bool EditorEngine::LoadGameScene(const std::string &name) {
+    Logger::Log(LogLevel::WARNING, "LoadScene(\"" + name + "\") works only in game build");
+    return false;
+}

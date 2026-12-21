@@ -3,10 +3,11 @@
 #include <sndfile.h>
 #include <entt/entt.hpp>
 
+#include "ECS/components/Audio.h"
 #include "core/EventBus.h"
 #include "core/Events.h"
+#include "core/FilePath.h"
 #include "core/logging/Logger.h"
-#include "ECS/components/Audio.h"
 
 bool AudioSystem::Init(ECSWorld *world) {
     m_device = alcOpenDevice(nullptr);
@@ -184,9 +185,11 @@ void AudioSystem::CleanUpOneShot() {
 ALuint LoadSoundFromDisk(const std::string &path) {
     // read file
     SF_INFO info = {};
-    SNDFILE *file = sf_open(path.c_str(), SFM_READ, &info);
+    const auto fullPath = FilePath::RelativeToAbsolute(path);
+    SNDFILE *file = sf_open(fullPath.c_str(), SFM_READ, &info);
     if (file == nullptr) {
-        Logger::Log(LogLevel::ERROR, "AudioSystem: cannot open " + path + " " + sf_strerror(nullptr));
+        Logger::Log(LogLevel::ERROR, "AudioSystem: cannot open " + fullPath.string()
+            + " " + sf_strerror(nullptr));
         return 0;
     }
 

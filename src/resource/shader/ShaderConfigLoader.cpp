@@ -2,10 +2,13 @@
 
 #include <fstream>
 
+#include "core/FilePath.h"
+
 const std::vector<ShaderConfig> &ShaderConfigLoader::LoadShaderConfigs(const std::string &path) {
     shaderConfigs.clear();
 
-    std::ifstream f(path);
+    const auto fullPath = FilePath::RelativeToAbsolute(path);
+    std::ifstream f(fullPath);
     if (!f.is_open()) {
         Logger::Log(LogLevel::ERROR, "Failed to open JSON file: " + path);
         return shaderConfigs;

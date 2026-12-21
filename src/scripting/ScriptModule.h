@@ -12,7 +12,7 @@ class ScriptModule : public IModule {
     ModuleManager *m_moduleManager;
 
 public:
-    ScriptModule(ModuleManager *mm, const std::string &scriptPath = "../assets/scripts/templates/template.as");
+    explicit ScriptModule(ModuleManager *mm, const std::string &scriptPath = "assets/scripts/templates/template.as");
 
     bool OnInitialize() override;
 

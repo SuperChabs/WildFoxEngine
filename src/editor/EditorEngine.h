@@ -23,6 +23,9 @@ public:
 
 protected:
     bool OnInitializeHeir() override;
+    bool OnStart() override { return true; }
+
+    bool LoadGameScene(const std::string &name) override;
 
     void OnRender() override;
 };

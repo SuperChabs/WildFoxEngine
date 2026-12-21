@@ -89,10 +89,11 @@ CMakeFiles/
 .cache
 log/
 .idea
-saves/
+levels/
 
 # CMake / CLion build directories (any cmake-build-* variant)
 cmake-build-*/
+cmake-build-debug-*/
 out/
 CMakeUserPresets.json
 compile_commands.json
@@ -111,3 +112,5 @@ assets/objects/
 assets/textures/
 assets/sounds/
 assets/scripts/
+
+

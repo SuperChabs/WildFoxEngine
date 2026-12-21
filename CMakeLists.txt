@@ -437,7 +437,6 @@ target_link_libraries(WildFoxRuntime PUBLIC
 
 target_compile_definitions(WildFoxRuntime PUBLIC
         ASSETS_PATH="${WFE_ASSETS_PATH}"
-        PROJECT_ROOT="${WFE_PROJECT_ROOT}"
         GLM_ENABLE_EXPERIMENTAL
         GLM_FORCE_XYZW_ONLY
 )
@@ -478,6 +477,10 @@ target_link_libraries(WildFoxEditor PRIVATE
         imguiFileSelector
         imguiToastr
         lsp
+)
+
+target_compile_definitions(WildFoxEditor PRIVATE
+        PROJECT_ROOT="${WFE_PROJECT_ROOT}"
 )
 
 if(WFE_USE_PCH)

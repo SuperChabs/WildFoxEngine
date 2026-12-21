@@ -3,6 +3,7 @@
 #include <string>
 #include <filesystem>
 
+#include "core/FilePath.h"
 #include "core/logging/Logger.h"
 #include "scripting/ASState.h"
 
@@ -83,8 +84,9 @@ void ScriptSystem::Destroy(ECSWorld &ecs) {
 }
 
 void ScriptSystem::LoadScript(entt::entity e, c_Script &script) {
-    if (!std::filesystem::exists(script.scriptPath)) {
-        Logger::Log(LogLevel::ERROR, "Script not found: " + script.scriptPath);
+    const auto fullPath = FilePath::RelativeToAbsolute(script.scriptPath);
+    if (!std::filesystem::exists(fullPath)) {
+        Logger::Log(LogLevel::ERROR, "Script not found: " + fullPath.string());
         script.failed = true;
         return;
     }
@@ -94,7 +96,7 @@ void ScriptSystem::LoadScript(entt::entity e, c_Script &script) {
     CScriptBuilder builder;
     // one module per entity: StartNewModule discards an existing module with the same name,
     // which would destroy the globals of every other entity running this script
-    std::string moduleName = script.scriptPath + "#" + std::to_string(entt::to_integral(e));
+    const std::string moduleName = fullPath.string() + "#" + std::to_string(entt::to_integral(e));
 
     if (builder.StartNewModule(engine, moduleName.c_str()) < 0) {
         Logger::Log(LogLevel::ERROR, "Failed to start module: " + moduleName);
@@ -102,14 +104,14 @@ void ScriptSystem::LoadScript(entt::entity e, c_Script &script) {
         return;
     }
 
-    if (builder.AddSectionFromFile(script.scriptPath.c_str()) < 0) {
-        Logger::Log(LogLevel::ERROR, "Failed to add script: " + script.scriptPath);
+    if (builder.AddSectionFromFile(fullPath.c_str()) < 0) {
+        Logger::Log(LogLevel::ERROR, "Failed to add script: " + fullPath.string());
         script.failed = true;
         return;
     }
 
     if (builder.BuildModule() < 0) {
-        Logger::Log(LogLevel::ERROR, "Failed to build script: " + script.scriptPath);
+        Logger::Log(LogLevel::ERROR, "Failed to build script: " + fullPath.string());
         script.failed = true;
         return;
     }
@@ -131,7 +133,7 @@ void ScriptSystem::LoadScript(entt::entity e, c_Script &script) {
     }
 
     script.loaded = true;
-    Logger::Log(LogLevel::INFO, "Script loaded: " + script.scriptPath);
+    Logger::Log(LogLevel::INFO, "Script loaded: " + fullPath.string());
 
     CallFunction(script, script.fnOnStart);
 }

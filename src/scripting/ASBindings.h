@@ -6,9 +6,9 @@
 #include "scripting/ASState.h"
 #include "scripting/ASRegistration/ASRegisterAPI.h"
 
-inline void InitAS(ECSWorld *ecs, Input *input, AudioSystem *audioSystem) {
+inline void InitAS(ECSWorld *ecs, Input *input, AudioSystem *audioSystem, SceneManager *sceneManager) {
     ASState::Get();
-    ASRegisterAPI::RegisterAll(ecs, input, audioSystem);
+    ASRegisterAPI::RegisterAll(ecs, input, audioSystem, sceneManager);
 }
 
 inline void ShutdownAS() {

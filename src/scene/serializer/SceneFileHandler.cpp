@@ -3,8 +3,9 @@
 #include <fstream>
 #include <chrono>
 
-#include "core/logging/Logger.h"
 #include "../../core/platform/PlatformTime.h"
+#include "core/FilePath.h"
+#include "core/logging/Logger.h"
 
 SceneFileHandler::SceneFileHandler(const std::string &directory)
     : savesDirectory(directory) {
@@ -19,12 +20,13 @@ std::string SceneFileHandler::EnsureJsonExtension(const std::string &filename) {
 
 bool SceneFileHandler::EnsureDirectoryExists(const std::string &path) {
     try {
-        if (!fs::exists(path)) {
-            if (fs::create_directories(path)) {
-                Logger::Log(LogLevel::INFO, "Created directory: " + path);
+        const auto fullPath = FilePath::RelativeToAbsolute(path);
+        if (!fs::exists(fullPath)) {
+            if (fs::create_directories(fullPath)) {
+                Logger::Log(LogLevel::INFO, "Created directory: " + fullPath.string());
                 return true;
             }
-            Logger::Log(LogLevel::ERROR, "Failed to create directory: " + path);
+            Logger::Log(LogLevel::ERROR, "Failed to create directory: " + fullPath.string());
             return false;
         }
         return true;
@@ -47,14 +49,15 @@ json SceneFileHandler::ReadFile(const std::string &filename, FileType type) cons
             break;
     }
 
-    if (!fs::exists(filePath)) {
-        Logger::Log(LogLevel::ERROR, "File not found: " + filePath.string());
+    const auto fullPath = FilePath::RelativeToAbsolute(filePath);
+    if (!fs::exists(fullPath)) {
+        Logger::Log(LogLevel::ERROR, "File not found: " + fullPath.string());
         return json::object();
     }
 
-    std::ifstream file(filePath);
+    std::ifstream file(fullPath);
     if (!file.is_open()) {
-        Logger::Log(LogLevel::ERROR, "Failed to open file: " + filePath.string());
+        Logger::Log(LogLevel::ERROR, "Failed to open file: " + fullPath.string());
         return json::object();
     }
 
@@ -73,18 +76,18 @@ void SceneFileHandler::WriteFile(const std::string &filename, const json &sceneD
     fs::path scenePath = fs::path(savesDirectory) / fs::path(filename).stem();
 
     if (!EnsureDirectoryExists(scenePath.string())) {
-        Logger::Log(LogLevel::ERROR, "Cannot create saves directory");
+        Logger::Log(LogLevel::ERROR, "Cannot create levels directory");
         return;
     }
 
     fs::path filePath;
 
     switch (type) {
-        case FileType::ENTITY:   filePath = scenePath / "entities.json";
+        case FileType::ENTITY:   filePath = FilePath::RelativeToAbsolute(scenePath / "entities.json");
             break;
-        case FileType::MATERIAL: filePath = scenePath / "materials.json";
+        case FileType::MATERIAL: filePath = FilePath::RelativeToAbsolute(scenePath / "materials.json");
             break;
-        case FileType::META:     filePath = scenePath / "meta.json";
+        case FileType::META:     filePath = FilePath::RelativeToAbsolute(scenePath / "meta.json");
             break;
     }
 
@@ -109,7 +112,7 @@ void SceneFileHandler::WriteFile(const std::string &filename, const json &sceneD
 }
 
 void SceneFileHandler::DeleteFile(const std::string &filename) const {
-    const fs::path scenePath = fs::path(savesDirectory) / fs::path(filename).stem();
+    const auto scenePath = FilePath::RelativeToAbsolute(fs::path(savesDirectory) / fs::path(filename).stem());
 
     try {
         if (fs::exists(scenePath)) {
@@ -138,11 +141,11 @@ std::string SceneFileHandler::GetCurrentTimestamp() {
 std::vector<std::string> SceneFileHandler::GetAvailableScenes() const {
     std::vector<std::string> scenes;
 
-    if (!fs::exists(savesDirectory))
+    if (!fs::exists(FilePath::RelativeToAbsolute(savesDirectory)))
         return scenes;
 
     try {
-        for (const auto &entry: fs::directory_iterator(savesDirectory)) {
+        for (const auto &entry: fs::directory_iterator(FilePath::RelativeToAbsolute(savesDirectory))) {
             if (entry.is_directory())
                 scenes.push_back(entry.path().filename().string());
         }

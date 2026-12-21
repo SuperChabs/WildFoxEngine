@@ -249,3 +249,6 @@ long time no see. im in 11th Grade now and it seems not so difficult as i expect
 ##### 20.12.2026
 - idk, editor and game are different build targets now. Thus, i
  can build like games or whatever
+
+### v0.17
+- preparing to building game in engine

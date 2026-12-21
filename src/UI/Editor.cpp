@@ -3,22 +3,23 @@
 #include <fstream>
 #include <utility>
 
-#include "core/logging/Logger.h"
 #include "FileSelector.h"
-#include "imgui_internal.h"
 #include "Toastr.h"
+#include "core/FilePath.h"
+#include "core/logging/Logger.h"
+#include "imgui_internal.h"
 
 #define SHORTCUT "Ctrl-"
 
-[[maybe_unused]] static std::filesystem::path GetDocumentDirectory() {
+[[maybe_unused]]
+static std::filesystem::path GetDocumentDirectory() {
     const char* home = std::getenv("HOME");
 
     if (home) {
         auto path = std::filesystem::path(home) / "Documents";
 
-        if (std::filesystem::exists(path)) {
-            return std::filesystem::path(home) / "Documents";
-        }
+        if (std::filesystem::exists(path))
+            return path;
     }
 
     return std::filesystem::current_path();
@@ -164,7 +165,8 @@ void CodeEditor::OpenFile(const std::filesystem::path &path) {
         if (lsp.IsRunning())
             lsp.CloseDocument(filename);
 
-        std::ifstream stream(path.c_str());
+        const auto &fullPath = FilePath::RelativeToAbsolute(path);
+        std::ifstream stream(fullPath.c_str());
         std::string text;
 
         stream.seekg(0, std::ios::end);
@@ -197,7 +199,8 @@ void CodeEditor::SaveFile() {
     	// @brief Remove trailing whitespaces before saving.
         editor.StripTrailingWhitespaces();
 
-        std::ofstream stream(filename.c_str());
+        const auto &fullPath = FilePath::RelativeToAbsolute(filename);
+        std::ofstream stream(fullPath.c_str());
         stream << editor.GetText();
         stream.close();
 
@@ -571,7 +574,7 @@ void CodeEditor::RenderFileOpen() {
 }
 
 void CodeEditor::RenderSaveAs() {
-	// handle saves dialog
+	// handle levels dialog
 	auto &dialog = FileSelector::Instance();
 
 	if (!dialog.Render()) return;

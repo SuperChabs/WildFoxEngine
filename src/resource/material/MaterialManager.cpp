@@ -14,7 +14,7 @@ MaterialManager::MaterialManager(TextureManager *tm, ShaderManager *sm)
 
 void MaterialManager::LoadMaterialConfigs() {
     const std::vector<MaterialConfig> &configs =
-        m_configLoader.LoadMaterialConfigs(*m_textureManager, MATERIAL_CONFIG_PATH);
+        m_configLoader.LoadMaterialConfigs(MATERIAL_CONFIG_PATH);
 
     for (const auto &config : configs) {
         if (m_materials.contains(config.name)) {
@@ -27,10 +27,14 @@ void MaterialManager::LoadMaterialConfigs() {
         if (config.type == "color") {
             mat = CreateColorMaterial(config.name, config.color).get();
         } else if (config.type == "texture") {
-            mat = CreateTextureMaterial(config.name, RUNTIME_PATH + config.diffusePath,
-                                                     RUNTIME_PATH + config.specularPath,
-                                                     RUNTIME_PATH + config.normalPath,
-                                                     RUNTIME_PATH + config.heightPath).get();
+            const auto withRoot = [](const std::string &path) {
+                return path.empty() ? path : RUNTIME_PATH + path;
+            };
+
+            mat = CreateTextureMaterial(config.name, withRoot(config.diffusePath),
+                                                     withRoot(config.specularPath),
+                                                     withRoot(config.normalPath),
+                                                     withRoot(config.heightPath)).get();
         }
 
         if (mat != nullptr) {

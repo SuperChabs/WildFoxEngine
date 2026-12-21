@@ -30,6 +30,5 @@ public:
 
 private:
     static unsigned int LoadTextureFromFile(const char *path, bool gamma = false);
-
-    unsigned int LoadCubemapFromFiles(const std::vector<std::string> &faces);
+    static unsigned int LoadCubemapFromFiles(const std::vector<std::string> &faces);
 };

@@ -7,9 +7,10 @@
 #include "scripting/ASRegistration/ASRegisterMath.h"
 #include "scripting/ASRegistration/ASRegisterTypes.h"
 #include "scripting/ASRegistration/ASRegisterAudio.h"
+#include "scripting/ASRegistration/ASRegisterScene.h"
 #include "scripting/ASRegistration/ASLogging.h"
 
-void ASRegisterAPI::RegisterAll(ECSWorld *ecs, Input *input, AudioSystem *audioSystem) {
+void ASRegisterAPI::RegisterAll(ECSWorld *ecs, Input *input, AudioSystem *audioSystem, SceneManager *sceneManager) {
     asIScriptEngine *engine = ASState::Get();
 
     RegisterStdString(engine);
@@ -20,5 +21,6 @@ void ASRegisterAPI::RegisterAll(ECSWorld *ecs, Input *input, AudioSystem *audioS
     RegisterInput(engine, input);
     RegisterMath(engine);
     RegisterAudio(engine, audioSystem, ecs);
+    RegisterScene(engine, sceneManager);
     RegisterLogging(engine);
 }

@@ -30,7 +30,7 @@ class MaterialConfigLoader {
     std::vector<MaterialConfig> materialConfigs;
 
 public:
-    const std::vector<MaterialConfig> &LoadMaterialConfigs(TextureManager &textureManager, const std::string &path);
+    const std::vector<MaterialConfig> &LoadMaterialConfigs(const std::string &path);
 
     const std::vector<MaterialConfig> &GetConfigs() const { return materialConfigs; }
 

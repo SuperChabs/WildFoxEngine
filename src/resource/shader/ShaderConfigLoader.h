@@ -15,7 +15,7 @@ struct ShaderConfig {
     std::string fragmentPath;
     std::string geometryPath;
 
-    bool HasGeometry() { return !geometryPath.empty(); }
+    [[nodiscard]] bool HasGeometry() const { return !geometryPath.empty(); }
 };
 
 class ShaderConfigLoader {

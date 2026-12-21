@@ -5,6 +5,14 @@
 #include "core/logging/Logger.h"
 #include "ShaderCompiler.h"
 
+namespace {
+    ShaderSource LoadSource(const std::string &dir, const ShaderConfig &config) {
+        return ShaderLoader::LoadShader(dir + config.vertexPath,
+                                        dir + config.fragmentPath,
+                                        config.HasGeometry() ? dir + config.geometryPath : "");
+    }
+}
+
 ShaderManager::~ShaderManager() { ClearAll(); }
 
 void ShaderManager::Load() {
@@ -16,9 +24,8 @@ void ShaderManager::Load() {
             continue;
         }
 
-        ShaderSource source = ShaderLoader::LoadShader(RUNTIME_PATH + config.vertexPath,
-                                                       RUNTIME_PATH + config.fragmentPath,
-                                                       RUNTIME_PATH + config.geometryPath);
+        const ShaderSource source = LoadSource(RUNTIME_PATH, config);
+
         if (source.vertex.empty() || source.fragment.empty()) {
             Logger::Log(LogLevel::ERROR,
                         "Failed to load shader source: " + config.name + " ( " + config.vertexPath + ", " + config.
@@ -66,9 +73,7 @@ bool ShaderManager::Reload(const std::string &name) {
         return false;
     }
 
-    const ShaderSource newSource = ShaderLoader::LoadShader(SOURCE_PATH + config->vertexPath,
-                                                            SOURCE_PATH + config->fragmentPath,
-                                                            SOURCE_PATH + config->geometryPath);
+    const ShaderSource newSource = LoadSource(SOURCE_PATH, *config);
 
     if (newSource.vertex.empty() || newSource.fragment.empty()) {
         Logger::Log(LogLevel::ERROR, "Failed to reload source: " + name);
@@ -114,9 +119,7 @@ void ShaderManager::ReloadAll() {
             continue;
         }
 
-        ShaderSource newSource = ShaderLoader::LoadShader(SOURCE_PATH + config->vertexPath,
-                                                          SOURCE_PATH + config->fragmentPath,
-                                                          SOURCE_PATH + config->geometryPath);
+        ShaderSource newSource = LoadSource(SOURCE_PATH, *config);
 
         if (newSource.vertex.empty() || newSource.fragment.empty()) {
             Logger::Log(LogLevel::ERROR, "Failed to reload source: " + s.second->name);

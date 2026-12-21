@@ -1,35 +1,11 @@
 #include "ShaderLoader.h"
 
-ShaderSource ShaderLoader::LoadShader(const char *shaderName, bool isGeometry) {
-    ShaderSource source;
-    source.name = shaderName;
-
-    const std::string name(shaderName);
-
-    const std::string vs = "assets/shaders/vertex/" + name + ".vs";
-    const std::string fs = "assets/shaders/fragment/" + name + ".fs";
-
-    source =
-    {
-        .vertex = FileToString(vs),
-        .fragment = FileToString(fs)
-    };
-
-    if (isGeometry) {
-        const std::string gs = "assets/shaders/geometry/" + name + ".gs";
-        source =
-        {
-            .geometry = FileToString(gs)
-        };
-    }
-
-    return source;
-}
+#include "core/FilePath.h"
 
 ShaderSource ShaderLoader::LoadShader(const std::string &vs, const std::string &fs, const std::string &gs) {
     ShaderSource source;
 
-    if (!gs.empty()) {
+    if (gs != "") {
         source =
         {
             .vertex   = FileToString(vs),
@@ -44,11 +20,12 @@ ShaderSource ShaderLoader::LoadShader(const std::string &vs, const std::string &
         };
     }
 
-    if (source.vertex.empty() || source.fragment.empty())
-        Logger::Log(LogLevel::ERROR,
-                    "Failed to load shader from paths: " + vs + ", " + fs + ", " + (!gs.empty() ? gs : ""));
+    const std::string paths = vs + ", " + fs + (gs.empty() ? "" : ", " + gs);
+
+    if (source.vertex.empty() || source.fragment.empty() || (!gs.empty() && source.geometry.empty()))
+        Logger::Log(LogLevel::ERROR, "Failed to load shader from paths: " + paths);
     else
-        Logger::Log(LogLevel::INFO, "Shader source loaded from paths: " + source.name);
+        Logger::Log(LogLevel::INFO, "Shader source loaded from paths: " + paths);
 
     return source;
 }
@@ -56,14 +33,18 @@ ShaderSource ShaderLoader::LoadShader(const std::string &vs, const std::string &
 std::string ShaderLoader::FileToString(const std::string &path) {
     namespace fs = std::filesystem;
 
-    if (!fs::exists(path)) {
-        Logger::Log(LogLevel::ERROR, "Shader file not found: " + path);
+    const auto &fullPath = FilePath::RelativeToAbsolute(path);
+    if (fullPath.empty())
+        return {};
+
+    if (!fs::exists(fullPath)) {
+        Logger::Log(LogLevel::ERROR, "Shader file not found: " + fullPath.string());
         return "";
     }
 
-    std::ifstream file(path);
+    std::ifstream file(fullPath);
     if (!file.is_open()) {
-        Logger::Log(LogLevel::ERROR, "Failed to open shader file: " + path);
+        Logger::Log(LogLevel::ERROR, "Failed to open shader file: " + fullPath.string());
         return "";
     }
 
@@ -73,7 +54,7 @@ std::string ShaderLoader::FileToString(const std::string &path) {
     std::string content = buffer.str();
 
     if (content.empty()) {
-        Logger::Log(LogLevel::ERROR, "Shader file is empty: " + path);
+        Logger::Log(LogLevel::ERROR, "Shader file is empty: " + fullPath.string());
         return "";
     }
 

@@ -22,7 +22,7 @@
 /// @author SuperChabs
 
 namespace ModelLoader {
-    Model *LoadModelFromFile(std::string &path, MaterialManager &materialManager);
+    Model *LoadModelFromFile(const std::string &path, MaterialManager &materialManager);
 
     void CreateEntityFromModel(ECSWorld *pWorld, const Model *pModel, entt::entity &rEntity, bool isBaseShape);
     void CreateNodeEntities(ECSWorld *pWorld, const Model *pModel, const ModelNode *pNode, entt::entity entity);

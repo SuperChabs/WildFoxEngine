@@ -4,10 +4,11 @@
 #include <assimp/postprocess.h>
 #include <stb_image.h>
 
-#include "core/logging/Logger.h"
 #include "ECS/components/Metadata.h"
 #include "ECS/components/Rendering.h"
 #include "ECS/components/Transform.h"
+#include "core/FilePath.h"
+#include "core/logging/Logger.h"
 
 namespace ModelLoader {
 
@@ -15,15 +16,14 @@ namespace {
     std::unordered_map<std::string, unsigned int> loadedTexturesCache;
 }
 
-Model *LoadModelFromFile(std::string &path, MaterialManager &materialManager) {
+Model *LoadModelFromFile(const std::string &path, MaterialManager &materialManager) {
     Logger::Log(LogLevel::INFO, "=== LoadModelFromFile START ===");
 
-    std::string removePath = "../assets/objects/";
-    size_t pos = path.find(removePath);
-    if (pos != std::string::npos)
-        path.erase(pos, removePath.length());
+    const auto &fullPath = FilePath::RelativeToAbsolute(path);
+    if (fullPath.empty())
+        return nullptr;
 
-    Logger::Log(LogLevel::INFO, "Path: " + path);
+    Logger::Log(LogLevel::INFO, "Path: " + fullPath.string());
 
     Assimp::Importer importer;
 
@@ -34,15 +34,14 @@ Model *LoadModelFromFile(std::string &path, MaterialManager &materialManager) {
                             aiProcess_FlipUVs              |
                             aiProcess_FixInfacingNormals;
 
-    const aiScene *scene = importer.ReadFile(path, flags);
+    const aiScene *scene = importer.ReadFile(fullPath, flags);
 
     if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode) {
-        Logger::Log(LogLevel::ERROR,
-                    "Assimp error: " + std::string(importer.GetErrorString()));
+        Logger::Log(LogLevel::ERROR, "Assimp error: " + std::string(importer.GetErrorString()));
         return nullptr;
     }
 
-    std::string directory = path.substr(0, path.find_last_of('/'));
+    const std::string directory = path.substr(0, path.find_last_of('/'));
     Logger::Log(LogLevel::INFO, "Directory: " + directory);
 
     auto *model = new Model(path);
@@ -52,7 +51,8 @@ Model *LoadModelFromFile(std::string &path, MaterialManager &materialManager) {
     const auto rootNode = ProcessNode(scene->mRootNode, scene, model, directory, materialManager);
     model->SetRootNode(rootNode);
 
-    Logger::Log(LogLevel::INFO, "Model loaded: " + path + " (" + std::to_string(model->GetMeshCount()) + " meshes)");
+    Logger::Log(LogLevel::INFO, "Model loaded: " + fullPath.string() +
+        " (" + std::to_string(model->GetMeshCount()) + " meshes)");
 
     loadedTexturesCache.clear();
 
@@ -343,8 +343,6 @@ std::vector<Texture> LoadMaterialTextures(aiMaterial *mat, aiTextureType type, c
 }
 
 unsigned int TextureFromFile(const char *path, const std::string &directory, const aiScene *scene) {
-    std::string filename = directory + '/' + std::string(path);
-
     unsigned int textureID;
     glGenTextures(1, &textureID);
 
@@ -352,14 +350,16 @@ unsigned int TextureFromFile(const char *path, const std::string &directory, con
     unsigned char *data = nullptr;
     bool freeData = true;
 
-    std::string p(path);
+    const std::string filename = FilePath::RelativeToAbsolute(directory + '/' + std::string(path));
+
+    const std::string p(path);
     if (scene && p.size() > 0 && p[0] == '*') {
-        int texIndex = std::atoi(p.c_str() + 1);
+        const int texIndex = std::atoi(p.c_str() + 1);
         const aiTexture *aiTex = scene->mTextures[texIndex];
 
         if (aiTex->mHeight == 0) {
-            data = stbi_load_from_memory(reinterpret_cast<unsigned char *>(aiTex->pcData), aiTex->mWidth, &height,
-                                         &width, &nrComponents, 0);
+            data = stbi_load_from_memory(reinterpret_cast<unsigned char *>(aiTex->pcData), aiTex->mWidth,
+                                         &width, &height, &nrComponents, 0);
         } else {
             width = static_cast<int>(aiTex->mWidth);
             height = static_cast<int>(aiTex->mHeight);
@@ -368,7 +368,6 @@ unsigned int TextureFromFile(const char *path, const std::string &directory, con
             freeData = false;
         }
     } else {
-        std::string texturePath = directory + '/' + p;
         data = stbi_load(filename.c_str(), &width, &height, &nrComponents, 0);
     }
 
