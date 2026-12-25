@@ -1,13 +1,21 @@
 #include "ScriptPanel.h"
 
+#include "core/FilePath.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 
 #include "FileSelector.h"
 #include "core/logging/Logger.h"
+#include "UI/style/EditorStyle.h"
 
 void ScriptPanel::Render(ECSWorld *ecs, entt::entity entity) {
-    if (!ImGui::CollapsingHeader("Script")) return;
+    bool remove = false;
+    const bool open = EditorStyle::ComponentHeader("Script", 0, &remove);
+    if (remove) {
+        ecs->RemoveComponent<c_Script>(entity);
+        return;
+    }
+    if (!open) return;
 
     if (ecs->HasComponent<c_Script>(entity)) {
         auto &script = ecs->GetComponent<c_Script>(entity);
@@ -36,8 +44,11 @@ void ScriptPanel::Render(ECSWorld *ecs, entt::entity entity) {
 
         if (dialog.Render())
             if (dialog.SelectedOpenFile()) {
-                script.scriptPath = dialog.GetSelectedPath().generic_string();
-                scriptPathBuffer = dialog.GetSelectedPath().generic_string();
+                const auto selected = dialog.GetSelectedPath();
+                const auto relative = FilePath::AbsoluteToRelative(selected);
+
+                scriptPathBuffer = (relative.empty() ? selected : relative).generic_string();
+                UpdateScript(script, scriptPathBuffer);
             }
 
         ImGui::SameLine();

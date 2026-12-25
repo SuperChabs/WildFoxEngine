@@ -7,6 +7,7 @@
 #include "Toastr.h"
 #include "core/FilePath.h"
 #include "core/logging/Logger.h"
+#include "style/EditorStyle.h"
 #include "imgui_internal.h"
 
 #define SHORTCUT "Ctrl-"
@@ -83,7 +84,7 @@ void CodeEditor::Render() {
     const auto editorSize = ImVec2(0.0f, area.y - style.ItemSpacing.y - statusBarHeight);
 
     // render the text editor widget
-    ImGui::PushFont(nullptr, fontSize);
+    ImGui::PushFont(EditorStyle::MonoFont(), fontSize);
     editor.Render("TextEditor", editorSize);
     ImGui::PopFont();
 

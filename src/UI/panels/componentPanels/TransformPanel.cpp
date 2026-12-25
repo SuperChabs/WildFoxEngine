@@ -5,10 +5,11 @@
 #include <imgui.h>
 
 #include "ECS/components/Transform.h"
+#include "UI/style/EditorStyle.h"
 
 void TransformPanel::Render(ECSWorld *ecs, entt::entity entity) {
     if (!ecs->HasComponent<c_Transform>(entity)) return;
-    if (!ImGui::CollapsingHeader("Transform", ImGuiTreeNodeFlags_DefaultOpen)) return;
+    if (!EditorStyle::ComponentHeader("Transform", ImGuiTreeNodeFlags_DefaultOpen)) return;
 
     auto &transform = ecs->GetComponent<c_Transform>(entity);
 

@@ -3,10 +3,11 @@
 #include <imgui.h>
 
 #include "ECS/components/Camera.h"
+#include "UI/style/EditorStyle.h"
 
 void CameraPanel::Render(ECSWorld *ecs, const entt::entity entity) {
     if (!ecs->HasComponent<c_Camera>(entity)) return;
-    if (!ImGui::CollapsingHeader("Camera", ImGuiTreeNodeFlags_DefaultOpen)) return;
+    if (!EditorStyle::ComponentHeader("Camera", ImGuiTreeNodeFlags_DefaultOpen)) return;
 
     auto &camera = ecs->GetComponent<c_Camera>(entity);
 

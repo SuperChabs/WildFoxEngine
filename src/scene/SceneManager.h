@@ -11,7 +11,7 @@
 
 class SceneManager {
     ECSWorld *m_ecs;
-    bool m_IsPlayMode = true;
+    bool m_IsPlayMode = false;
     bool m_IsDebugPaused = false;
 
     std::string m_currentScenePath;
@@ -31,6 +31,7 @@ public:
     void ResumeScripts();
 
     [[nodiscard]] bool IsInPlayMode() const { return m_IsPlayMode; }
+    [[nodiscard]] bool IsDebugPaused() const { return m_IsDebugPaused; }
     std::string GetCurrentScenePath() { return m_currentScenePath; }
 
     void SetCurrentScenePath(const std::string &path) { m_currentScenePath = path; }

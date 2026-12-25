@@ -28,7 +28,7 @@ void EditorEngine::OnRender() {
     const auto &editorFB = debugOverlay->GetGameFramebuffer();
     const ImVec2 viewportSize = debugOverlay->GetGameViewportSize();
 
-    if (debugOverlay->GetGameViewportWindow()->IsOpen())
+    if (debugOverlay->GetGameViewportWindow()->IsVisible())
         OnRenderScene(editorFB->GetID(), {viewportSize.x, viewportSize.y});
 }
 

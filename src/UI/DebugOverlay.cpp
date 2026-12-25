@@ -1,566 +1,679 @@
 #include "DebugOverlay.h"
 
-#include <fstream>
+#include <filesystem>
 
-#include <glm/glm.hpp>
+#include <imgui_internal.h>
 
-#include "ECS/components/Audio.h"
-#include "ECS/components/Icon.h"
-#include "ECS/components/Light.h"
+#include "Toastr.h"
 #include "ECS/components/Metadata.h"
-#include "ECS/components/Physics.h"
-#include "ECS/components/Rendering.h"
-#include "ECS/components/Script.h"
-#include "core/FilePath.h"
+#include "ECS/components/Transform.h"
+#include "UI/EditorCamera.h"
+#include "UI/EditorPicking.h"
+#include "UI/style/EditorStyle.h"
 #include "core/logging/Logger.h"
+#include "physics/PhysicsModule.h"
+#include "resource/material/MaterialManager.h"
+#include "scene/SceneManager.h"
+#include "scene/serializer/SceneSerializer.h"
 
 namespace fs = std::filesystem;
-using namespace entt::literals;
+
+namespace {
+    DebugOverlay *s_instance = nullptr;
+
+    constexpr ImGuiInputFlags  Global      = ImGuiInputFlags_RouteGlobal;
+    constexpr ImGuiWindowFlags SideBarFlags = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings;
+}
 
 DebugOverlay::DebugOverlay() {
     editorFramebuffer = std::make_unique<Framebuffer>(1, 1);
-    gameFramebuffer = std::make_unique<Framebuffer>(1, 1);
+    gameFramebuffer   = std::make_unique<Framebuffer>(1, 1);
+
+    m_settings = EditorSettings::Load();
+    s_instance = this;
 }
 
-void DebugOverlay::Render(ECSWorld *ecs, MaterialManager *materialManager, SceneSerializer *ss, EditorCamera &editorCamera,
-                          PhysicsModule *physicsModule) {
-    if (!visible || !ecs) return;
+DebugOverlay::~DebugOverlay() {
+    if (s_instance == this)
+        s_instance = nullptr;
+}
 
-    ImGuiViewport *viewport = ImGui::GetMainViewport();
-    if (!viewport) {
-        Logger::Log(LogLevel::ERROR, "Main viewport is NULL!");
-        return;
-    }
-    ImGui::SetNextWindowPos(viewport->WorkPos);
-    ImGui::SetNextWindowSize(viewport->WorkSize);
-    ImGui::SetNextWindowViewport(viewport->ID);
+void DebugOverlay::Render(const EditorContext &ctx) {
+    if (!visible || !ctx.ecs) return;
 
-    ImGuiWindowFlags window_flags = ImGuiWindowFlags_MenuBar | ImGuiWindowFlags_NoDocking;
-    window_flags |= ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoCollapse;
-    window_flags |= ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove;
-    window_flags |= ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNavFocus;
-    window_flags |= ImGuiWindowFlags_NoBackground;
+    m_ctx = ctx;
 
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+    RunStartup();
+    UpdatePlayState();
+    UpdateSelectionState();
+    HandleShortcuts();
 
-    ImGui::Begin("DockSpace", nullptr, window_flags);
-    ImGui::PopStyleVar(3);
+    RenderMainMenu();
+    RenderStatusBar();
+    debugModeBar.RenderBar();
+    RenderDockSpace();
 
-    ImGuiID dockspace_id = ImGui::GetID("MainDockSpace");
-    ImGui::DockSpace(dockspace_id, ImVec2(0.0f, 0.0f), ImGuiDockNodeFlags_None);
-
-    if (ImGui::Begin("Scene"))
-        RenderSceneTab(ss);
-    ImGui::End();
-
-    if (ImGui::Begin("Hierarchy"))
-        RenderHierarchyTab(ecs);
-    ImGui::End();
-
-    if (ImGui::Begin("Inspector"))
-        RenderInspectorTab(ecs, materialManager);
-    ImGui::End();
-
-    if (ImGui::BeginMenuBar()) {
-        RenderUpperMenuTab();
-        ImGui::EndMenuBar();
+    if (m_showHierarchy) {
+        if (ImGui::Begin(HierarchyWindow, &m_showHierarchy))
+            RenderHierarchyTab();
+        ImGui::End();
     }
 
-    if (ImGui::Begin("Physics"))
-        physicsControlPanel.Render(ecs, physicsModule);
-    ImGui::End();
+    if (m_showInspector) {
+        if (ImGui::Begin(InspectorWindow, &m_showInspector)) {
+            ImGuiContext &g = *ImGui::GetCurrentContext();
+            const bool editedBefore = g.AnyIdHasBeenEditedThisFrame;
+            g.AnyIdHasBeenEditedThisFrame = false;
 
-    if (ImGui::Begin("Render"))
-        RenderControlPanel::Render();
-    ImGui::End();
+            RenderInspectorTab();
 
-    editorViewportWindow.Render(*ecs, m_selected, editorFramebuffer.get(), &editorCamera);
+            if (g.AnyIdHasBeenEditedThisFrame)
+                MarkDirty();
+            g.AnyIdHasBeenEditedThisFrame |= editedBefore;
+        }
+        ImGui::End();
+    }
+
+    editorViewportWindow.Render(*m_ctx.ecs, m_selected, editorFramebuffer.get(), m_ctx.editorCamera);
+    if (editorViewportWindow.WasManipulated())
+        MarkDirty();
 
     gameViewportWindow.Render(gameFramebuffer.get());
 
+    if (m_focusScene) {
+        ImGui::SetWindowFocus(EditorViewportWindow::WindowName);
+        m_focusScene = false;
+    }
+
+    debugModeBar.RenderPanels(m_ctx);
+
     RenderOpenModelDialog();
     RenderPrefabsDialog();
-
-    ImGui::End();
+    RenderOpenBuildGameDialog();
+    RenderOpenSceneDialog();
+    RenderSaveAsDialog();
+    RenderUnsavedChangesDialog();
 
     editor.Render();
+
+    UpdateWindowTitle();
 }
 
-void DebugOverlay::RenderSceneTab(SceneSerializer *ss) {
-    if (!m_scenesLoaded)
-        RefreshAvailableScenes(*ss);
+// ---------------------------------------------------------------------------
+// Frame state
+// ---------------------------------------------------------------------------
 
-    std::string sceneToDelete;
+void DebugOverlay::RunStartup() {
+    if (m_startupDone) return;
+    m_startupDone = true;
 
-    ImGui::Spacing();
-    ImGui::Text("Scene file:");
-    ImGui::SetNextItemWidth(-1.f);
-    ImGui::InputText("##scenepath", m_scenePathBuf, sizeof(m_scenePathBuf));
-    ImGui::Spacing();
+    if (m_ctx.window)
+        glfwSetWindowCloseCallback(m_ctx.window, OnWindowClose);
 
-    ImGui::SameLine();
+    RefreshAvailableScenes();
 
-    if (ImGui::Button("Save", {-1.f, 0}))
-        Execute("onSaveScene", m_scenePathBuf);
-
-    ImGui::Spacing();
-
-    if (ImGui::Button("New scene", {-1.f, 0}))
-        Execute("onNewScene");
-
-    ImGui::Separator();
-    ImGui::Spacing();
-
-    if (ImGui::Button("Toggle Debug")) {
-        Logger::Log(LogLevel::INFO,
-                    CommandManager::HasCommand("onDebugPauseToggle")
-                        ? "Command found, executing..."
-                        : "Command NOT registered!");
-        Execute("onDebugPauseToggle");
-    }
-
-    if (ImGui::Checkbox("VSync", &m_vsync))
-        Execute("onSetVSync", CommandArgs{m_vsync});
-    ImGui::SameLine();
-    ImGui::TextDisabled("%.0f FPS", ImGui::GetIO().Framerate);
-
-    if (ImGui::Button("Play"))
-        Execute("onPlayGame");
-
-    ImGui::SameLine();
-    if (ImGui::Button("Stop"))
-        Execute("onStopGame");
-
-    ImGui::Separator();
-    ImGui::Spacing();
-
-    ImGui::Text("Available Scenes");
-    ImGui::SameLine();
-    if (ImGui::Button("Refresh"))
-        RefreshAvailableScenes(*ss);
-
-    ImGui::BeginChild("SceneList", ImVec2(0, 200), true);
-    for (int i = 0; i < static_cast<int>(m_availableScenes.size()); i++) {
-        const bool isSelected = (m_selectedScene == i);
-        if (ImGui::Selectable(m_availableScenes[i].c_str(), isSelected))
-            m_selectedScene = i;
-
-        if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
-            Execute("onLoadScene", m_availableScenes[i]);
-
-        if (ImGui::BeginPopupContextItem()) {
-            if (ImGui::MenuItem("Delete Scene"))
-                sceneToDelete = m_availableScenes[i];
-            ImGui::EndPopup();
-        }
-    }
-    ImGui::EndChild();
-
-    if (!sceneToDelete.empty()) {
-        m_pendingDeleteScene = sceneToDelete;
-        ImGui::OpenPopup("Confirm Delete Scene");
-    }
-
-    if (ImGui::BeginPopupModal("Confirm Delete Scene", nullptr,
-                               ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings)) {
-        ImGui::Text("Delete Scene '%s'?", m_pendingDeleteScene.c_str());
-        ImGui::TextColored(ImVec4(1, 0.4f, 0.4f, 1), "This cannot be undone!");
-        ImGui::Spacing();
-
-        if (ImGui::Button("Delete", {120.f, 0})) {
-            Logger::Log(LogLevel::INFO, "Deleted scene: " + m_pendingDeleteScene);
-
-            RefreshAvailableScenes(*ss);
-            m_pendingDeleteScene.clear();
-            ImGui::CloseCurrentPopup();
-        }
-
-        ImGui::SameLine();
-        if (ImGui::Button("Cancel", {120.f, 0})) {
-            m_pendingDeleteScene.clear();
-            ImGui::CloseCurrentPopup();
-        }
-
-        ImGui::EndPopup();
-    }
+    if (!m_settings.lastScene.empty() && std::ranges::contains(m_availableScenes, m_settings.lastScene))
+        OpenScene(m_settings.lastScene);
 }
 
-void DebugOverlay::RenderHierarchyTab(ECSWorld *ecs) {
-    ImGui::Spacing();
-    ImGui::Text("%zu entities", ecs->GetEntityCount());
-    ImGui::Separator();
+void DebugOverlay::UpdatePlayState() {
+    const bool playing = IsPlaying();
+    if (playing == m_wasPlaying) return;
 
-    entt::entity toDelete = entt::null;
-    std::pair<entt::entity, entt::entity> toAdopt = std::make_pair(entt::null, entt::null);
-    std::vector<entt::entity> roots;
-    static bool sortAlphabetically = false;
+    m_wasPlaying = playing;
 
-    ecs->Each<c_Tag, c_ID>(
-        [&](const entt::entity e, c_Tag &, c_ID &) {
-            if (ecs->HasComponent<c_Hierarchy>(e))
-                if (ecs->GetComponent<c_Hierarchy>(e).HasParent())
-                    return;
+    if (playing)
+        gameViewportWindow.SetOpen(true);
 
-            roots.push_back(e);
-        }
-    );
-
-    if (ImGui::Button("Sort")) {
-        sortAlphabetically = !sortAlphabetically;
-    }
-
-    if (sortAlphabetically) {
-        std::sort(roots.begin(), roots.end(),
-                  [&](entt::entity a, entt::entity b) {
-                      auto &tagA = ecs->GetComponent<c_Tag>(a);
-                      auto &tagB = ecs->GetComponent<c_Tag>(b);
-                      return tagA.name < tagB.name;
-                  });
-    }
-
-    for (auto e: roots) {
-        RenderEntityNode(e, ecs, toDelete, toAdopt);
-    }
-
-    if (toDelete != entt::null) {
-        if (m_selected == toDelete) m_selected = entt::null;
-        ecs->DestroyEntity(toDelete);
-    }
-
-    if (toAdopt.first != entt::null && toAdopt.second != entt::null) {
-        ecs->SetParent(toAdopt.first, toAdopt.second);
-    }
+    ImGui::SetWindowFocus(playing ? GameViewportWindow::WindowName : EditorViewportWindow::WindowName);
 }
 
-void DebugOverlay::RenderEntityNode(entt::entity e, ECSWorld *ecs, entt::entity &toDelete,
-        std::pair<entt::entity, entt::entity> &parentChild) {
-    if (!ecs->IsValid(e)) return;
+void DebugOverlay::UpdateSelectionState() {
+    if (m_selected != entt::null && !m_ctx.ecs->IsValid(m_selected))
+        m_selected = entt::null;
 
-    const auto &tag = ecs->GetComponent<c_Tag>(e);
+    if (m_selected != m_lastSelected) {
+        m_revealSelected = !m_selectedFromHierarchy && m_selected != entt::null;
+        m_lastSelected   = m_selected;
 
-    const bool hasChildren = ecs->HasComponent<c_Hierarchy>(e) && ecs->GetComponent<c_Hierarchy>(e).HasChildren();
-
-    ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_SpanAvailWidth;
-
-    if (!hasChildren)
-        flags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen;
-    if (m_selected == e)
-        flags |= ImGuiTreeNodeFlags_Selected;
-
-    bool open = ImGui::TreeNodeEx((void *) (intptr_t) e, flags, "%s", tag.name.c_str());
-
-    if (ImGui::BeginDragDropSource()) {
-        ImGui::SetDragDropPayload("ENTITY_NODE", &e, sizeof(entt::entity));
-
-        ImGui::Text("%s", tag.name.c_str());
-        ImGui::EndDragDropSource();
+        if (m_renaming != m_selected)
+            m_renaming = entt::null;
     }
 
-    if (ImGui::BeginDragDropTarget()) {
-        if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("ENTITY_NODE")) {
-            const entt::entity dragged = *(entt::entity *)payload->Data;
+    m_selectedFromHierarchy = false;
+}
 
-            parentChild = {dragged, e};
+void DebugOverlay::UpdateWindowTitle() {
+    if (!m_ctx.window) return;
+
+    std::string title = "WildFox Engine - " + GetSceneName() + (m_sceneDirty ? "*" : "");
+    if (IsPlaying())
+        title += IsPaused() ? "  [Paused]" : "  [Playing]";
+
+    if (title == m_windowTitle) return;
+
+    glfwSetWindowTitle(m_ctx.window, title.c_str());
+    m_windowTitle = std::move(title);
+}
+
+void DebugOverlay::OnWindowClose(GLFWwindow *window) {
+    if (!s_instance || s_instance->m_forceClose || !s_instance->m_sceneDirty)
+        return;
+
+    glfwSetWindowShouldClose(window, GLFW_FALSE);
+
+    s_instance->RequestAction([window] {
+        s_instance->m_forceClose = true;
+        glfwSetWindowShouldClose(window, GLFW_TRUE);
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Shortcuts
+// ---------------------------------------------------------------------------
+
+void DebugOverlay::HandleShortcuts() {
+    if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_S, Global))
+        SaveScene();
+    if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_S, Global))
+        OpenSaveAsDialog();
+    if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_N, Global) && !IsPlaying())
+        RequestAction([this] { NewScene(); });
+    if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_O, Global) && !IsPlaying())
+        RequestAction([this] { m_showOpenSceneDialog = true; });
+    if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_B, Global))
+        m_showBuildGameDialog = true;
+    if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_P, Global))
+        IsPlaying() ? Stop() : Play();
+
+    if (ImGui::GetIO().WantTextInput)
+        return;
+    if (ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel))
+        return;
+    if (IsPlaying() && gameViewportWindow.IsFocused())
+        return;
+
+    if (ImGui::Shortcut(ImGuiKey_W, Global))
+        editorViewportWindow.SetGizmoOperation(ImGuizmo::TRANSLATE);
+    if (ImGui::Shortcut(ImGuiKey_E, Global))
+        editorViewportWindow.SetGizmoOperation(ImGuizmo::ROTATE);
+    if (ImGui::Shortcut(ImGuiKey_R, Global))
+        editorViewportWindow.SetGizmoOperation(ImGuizmo::SCALE);
+
+    if (ImGui::Shortcut(ImGuiKey_F, Global))
+        FocusSelected();
+    if (ImGui::Shortcut(ImGuiKey_Delete, Global))
+        DeleteSelected();
+    if (ImGui::Shortcut(ImGuiKey_F2, Global))
+        BeginRename(m_selected);
+    if (ImGui::Shortcut(ImGuiKey_Escape, Global))
+        m_selected = entt::null;
+}
+
+// ---------------------------------------------------------------------------
+// Main menu
+// ---------------------------------------------------------------------------
+
+void DebugOverlay::RenderMainMenu() {
+    ImGui::PushStyleColor(ImGuiCol_MenuBarBg, IsPlaying() ? ImVec4(0.32f, 0.14f, 0.05f, 1.0f) : EditorStyle::Bg1);
+    const bool open = ImGui::BeginMainMenuBar();
+    ImGui::PopStyleColor();
+
+    if (!open) return;
+
+    const bool playing   = IsPlaying();
+    const bool hasTarget = m_selected != entt::null;
+
+    if (ImGui::BeginMenu("File")) {
+        if (ImGui::MenuItem(ICON_PX_FILE "  New Scene", "Ctrl+N", false, !playing))
+            RequestAction([this] { NewScene(); });
+        if (ImGui::MenuItem(ICON_PX_FOLDER "  Open Scene...", "Ctrl+O", false, !playing))
+            RequestAction([this] { m_showOpenSceneDialog = true; });
+
+        ImGui::Separator();
+
+        if (ImGui::MenuItem(ICON_PX_SAVE "  Save", "Ctrl+S", false, !playing))
+            SaveScene();
+        if (ImGui::MenuItem(ICON_PX_SAVE "  Save As...", "Ctrl+Shift+S", false, !playing))
+            OpenSaveAsDialog();
+
+        ImGui::Separator();
+
+        if (ImGui::MenuItem(ICON_PX_TOOL_CASE "  Build Game...", "Ctrl+B"))
+            m_showBuildGameDialog = true;
+
+        ImGui::Separator();
+
+        if (ImGui::MenuItem(ICON_PX_LOGOUT "  Exit"))
+            RequestAction([this] {
+                m_forceClose = true;
+                glfwSetWindowShouldClose(m_ctx.window, GLFW_TRUE);
+            });
+
+        ImGui::EndMenu();
+    }
+
+    if (ImGui::BeginMenu("Edit")) {
+        ImGui::MenuItem(ICON_PX_UNDO "  Undo", "Ctrl+Z", false, false);
+        ImGui::MenuItem(ICON_PX_REDO "  Redo", "Ctrl+Y", false, false);
+
+        ImGui::Separator();
+
+        // TODO: enable once ECSWorld can clone an entity
+        ImGui::MenuItem(ICON_PX_COPY "  Duplicate", "Ctrl+D", false, false);
+
+        if (ImGui::MenuItem(ICON_PX_PENCIL "  Rename", "F2", false, hasTarget))
+            BeginRename(m_selected);
+        if (ImGui::MenuItem(ICON_PX_TRASH "  Delete", "Del", false, hasTarget))
+            DeleteSelected();
+
+        ImGui::Separator();
+
+        if (ImGui::MenuItem(ICON_PX_TARGET "  Focus", "F", false, hasTarget))
+            FocusSelected();
+        if (ImGui::MenuItem(ICON_PX_CLOSE "  Deselect", "Esc", false, hasTarget))
+            m_selected = entt::null;
+
+        ImGui::EndMenu();
+    }
+
+    if (ImGui::BeginMenu("GameObject")) {
+        RenderCreateMenuItems(entt::null);
+        ImGui::EndMenu();
+    }
+
+    if (ImGui::BeginMenu("Window")) {
+        ImGui::MenuItem(HierarchyWindow, nullptr, &m_showHierarchy);
+        ImGui::MenuItem(InspectorWindow, nullptr, &m_showInspector);
+
+        bool sceneOpen = editorViewportWindow.IsOpen();
+        if (ImGui::MenuItem(EditorViewportWindow::WindowName, nullptr, &sceneOpen))
+            editorViewportWindow.SetOpen(sceneOpen);
+
+        bool gameOpen = gameViewportWindow.IsOpen();
+        if (ImGui::MenuItem(GameViewportWindow::WindowName, nullptr, &gameOpen))
+            gameViewportWindow.SetOpen(gameOpen);
+
+        if (ImGui::MenuItem(ICON_PX_SCRIPT "  Script Editor", nullptr, editor.IsVisible()))
+            editor.Show();
+
+        ImGui::Separator();
+
+        if (ImGui::BeginMenu(ICON_PX_DEBUG "  Debug Modes")) {
+            for (const auto &mode : debugModeBar.GetModes()) {
+                const std::string label = std::string(mode->GetIcon()) + "  " + mode->GetName();
+                if (ImGui::MenuItem(label.c_str(), nullptr, mode->IsActive()))
+                    mode->SetActive(!mode->IsActive());
+            }
+            ImGui::EndMenu();
         }
 
-        ImGui::EndDragDropTarget();
+        ImGui::Separator();
+
+        if (ImGui::MenuItem(ICON_PX_SPEED_FAST "  VSync", nullptr, &m_vsync))
+            Execute("onSetVSync", CommandArgs{m_vsync});
+
+        ImGui::Separator();
+
+        if (ImGui::MenuItem(ICON_PX_LAYOUT "  Reset Layout"))
+            m_resetLayout = true;
+
+        ImGui::EndMenu();
     }
 
-    if (ImGui::IsItemClicked())
-        m_selected = e;
+    RenderPlayControls();
 
-    if (ImGui::BeginPopupContextItem()) {
-        if (ImGui::MenuItem("Delete")) toDelete = e;
-        if (ImGui::MenuItem("Select")) m_selected = e;
-        ImGui::EndPopup();
-    }
+    ImGui::EndMainMenuBar();
+}
 
-    if (open && hasChildren) {
-        ecs->ForEachChild(e, [&](const entt::entity child) {
-            RenderEntityNode(child, ecs, toDelete, parentChild);
+void DebugOverlay::RenderCreateMenuItems(const entt::entity parent) {
+    auto *ecs = m_ctx.ecs;
+
+    if (ImGui::MenuItem(ICON_PX_CIRCLE "  Empty"))
+        CreateAndSelect([ecs, parent] {
+            const auto e = ecs->CreateEntity("Empty");
+            ecs->AddComponent<c_Transform>(e);
+
+            if (parent != entt::null)
+                ecs->SetParent(e, parent);
         });
 
-        ImGui::TreePop();
-    }
-}
-
-void DebugOverlay::RenderInspectorTab(ECSWorld *ecs, MaterialManager *materialManager) {
-    ImGui::Spacing();
-
-    if (m_selected == entt::null || !ecs->IsValid(m_selected)) {
-        ImGui::TextDisabled("Nothing selected");
-        ImGui::TextWrapped("Pick an entity in Hierarchy tab");
-        return;
-    }
-
-    if (ecs->HasComponent<c_Tag>(m_selected)) {
-        auto &tag = ecs->GetComponent<c_Tag>(m_selected);
-        char buf[256];
-        strncpy(buf, tag.name.c_str(), sizeof(buf));
-        buf[255] = '\0';
-        ImGui::Text("Name:");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(-1.f);
-        if (ImGui::InputText("##tag", buf, sizeof(buf)))
-            tag.name = buf;
-    }
+    if (parent != entt::null) return;
 
     ImGui::Separator();
-    ImGui::Spacing();
 
-    if (ecs->HasComponent<c_Transform>(m_selected))
-        transformPanel.Render(ecs, m_selected);
-    if (ecs->HasComponent<c_Material>(m_selected))
-        materialPanel.Render(ecs, m_selected, materialManager);
-    if (ecs->HasComponent<c_Light>(m_selected))
-        lightPanel.Render(ecs, m_selected);
-    if (ecs->HasComponent<c_Camera>(m_selected) && ecs->HasComponent<c_CameraOrientation>(m_selected))
-        cameraPanel.Render(ecs, m_selected);
-    if (ecs->HasComponent<c_AudioSource>(m_selected))
-        audioPanel.Render(ecs, m_selected);
-    if (ecs->HasComponent<c_Script>(m_selected))
-        scriptPanel.Render(ecs, m_selected);
-    if (ecs->HasComponent<c_Icon>(m_selected))
-        iconPanel.Render(ecs, m_selected);
-    if (ecs->HasComponent<c_RigidBody>(m_selected))
-        RigidBodyPanel::Render(ecs, m_selected);
-    if (ecs->HasComponent<c_Collider>(m_selected))
-        colliderPanel.Render(ecs, m_selected);
+    struct CreateItem { const char *label; const char *command; };
 
-    ImGui::Spacing();
-    ImGui::Separator();
-
-    if (ImGui::Button("Add Component", {-1.f, 0}))
-        ImGui::OpenPopup("##addcomp");
-
-    if (ImGui::BeginPopup("##addcomp")) {
-        if (!ecs->HasComponent<c_Script>(m_selected))
-            if (ImGui::MenuItem("Script"))
-                ecs->AddComponent<c_Script>(m_selected);
-
-        if (!ecs->HasComponent<c_AudioSource>(m_selected))
-            if (ImGui::MenuItem("Audio Source"))
-                ecs->AddComponent<c_AudioSource>(m_selected);
-
-        if (!ecs->HasComponent<c_Material>(m_selected))
-            if (ImGui::MenuItem("Material"))
-                ecs->AddComponent<c_Material>(m_selected);
-
-        if (!ecs->HasComponent<c_RigidBody>(m_selected)) {
-            if (ImGui::MenuItem("RigidBody")) {
-                c_RigidBody rb;
-                rb.m_invMass = 0.0f;
-                rb.m_linearVelocity = glm::vec3(0.0f);
-                rb.m_angularVelocity = glm::vec3(0.0f);
-                rb.m_forceAccum = glm::vec3(0.0f);
-                rb.m_torqueAccum = glm::vec3(0.0f);
-                ecs->AddComponent<c_RigidBody>(m_selected, rb);
-            }
-        }
-
-        if (!ecs->HasComponent<c_Collider>(m_selected)) {
-            if (ImGui::MenuItem("Collider")) {
-                c_Collider collider;
-                Sphere sphere{};
-                sphere.m_radius = 0.5f;
-                collider.shape = sphere;
-                ecs->AddComponent<c_Collider>(m_selected, std::move(collider));
-            }
-        }
-
-        ImGui::EndPopup();
-    }
-
-    if (ImGui::Button("Remove Component", {-1.f, 0}))
-        ImGui::OpenPopup("##removecomp");
-
-    if (ImGui::BeginPopup("##removecomp")) {
-        if (ecs->HasComponent<c_Script>(m_selected))
-            if (ImGui::MenuItem("Script"))
-                ecs->RemoveComponent<c_Script>(m_selected);
-
-        if (ecs->HasComponent<c_AudioSource>(m_selected))
-            if (ImGui::MenuItem("Audio Source"))
-                ecs->RemoveComponent<c_AudioSource>(m_selected);
-
-        if (ecs->HasComponent<c_RigidBody>(m_selected))
-            if (ImGui::MenuItem("RigidBody"))
-                ecs->RemoveComponent<c_RigidBody>(m_selected);
-
-        if (ecs->HasComponent<c_Collider>(m_selected))
-            if (ImGui::MenuItem("Collider"))
-                ecs->RemoveComponent<c_Collider>(m_selected);
-
-        ImGui::EndPopup();
-    }
-}
-
-void DebugOverlay::RenderUpperMenuTab() {
-    ImGui::Spacing();
-
-    if (ImGui::BeginMenu("Mesh")) {
-        ExecuteItem("Cube", "onCreateCube");
-        ExecuteItem("Cone", "onCreateCone");
-        ExecuteItem("Cylinder", "onCreateCylinder");
-        ExecuteItem("Plane", "onCreatePlane");
-        ExecuteItem("Sphere", "onCreateSphere");
-        ExecuteItem("Torus", "onCreateTorus");
-        ImGui::EndMenu();
-    }
-
-    if (ImGui::BeginMenu("Light")) {
-        ExecuteItem("Directional", "onCreateDirectionalLight");
-        ExecuteItem("Point", "onCreatePointLight");
-        ExecuteItem("Spot", "onCreateSpotLight");
-        ImGui::EndMenu();
-    }
-
-    if (ImGui::MenuItem("Camera"))
-        Execute("onCreateCamera");
-
-    if (ImGui::MenuItem("Open Model"))
-        m_showOpenModelDialog = true;
-
-    if (ImGui::MenuItem("Prefabs"))
-        m_showOpenPrefabsDialog = true;
-
-    if (ImGui::MenuItem("HitBox"))
-        Execute("onCreateBoxHitbox");
-
-    if (ImGui::MenuItem("Audio Source"))
-        Execute("onCreateAudioSource");
-
-    if (ImGui::MenuItem("Script Editor"))
-        editor.Show();
-}
-
-void DebugOverlay::RenderOpenModelDialog() {
-    if (!m_showOpenModelDialog) return;
-
-    m_availableObjects = GetAvailableObjects();
-
-    ImGui::OpenPopup("Open Model");
-
-    if (ImGui::BeginPopupModal("Open Model", &m_showOpenModelDialog, ImGuiWindowFlags_AlwaysAutoResize)) {
-        ImGui::BeginChild("ModelList", ImVec2(250, 200), true);
-        for (int i = 0; i < static_cast<int>(m_availableObjects.size()); i++) {
-            const bool isSelected = (m_selectedObject == i);
-
-            std::string displayName = fs::path(m_availableObjects[i]).filename().string();
-
-            ImGui::PushID(i);
-
-            if (ImGui::Selectable(displayName.c_str(), isSelected))
-                m_selectedObject = i;
-
-            if (ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
-                std::string path = m_availableObjects[i];
-
-                if (!path.empty()) {
-                    Logger::Log(LogLevel::INFO, "Opening model: " + path);
-                    Execute("onLoadModel", path);
-
-                    m_showOpenModelDialog = false;
-                    ImGui::CloseCurrentPopup();
-                }
-            }
-
-            ImGui::PopID();
-        }
-        ImGui::EndChild();
-
-        if (ImGui::Button("Cancel")) {
-            m_showOpenModelDialog = false;
-            ImGui::CloseCurrentPopup();
-        }
-
-        ImGui::EndPopup();
-    }
-}
-
-void DebugOverlay::RenderPrefabsDialog() {
-    if (m_showOpenPrefabsDialog)
-    {
-        ImGui::OpenPopup("Open Prefabs");
-        m_showOpenPrefabsDialog = false;
-    }
-
-    if (!ImGui::BeginPopupModal("Open Prefabs", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
-        return;
-
-    constexpr auto formatPrefab = [](const std::string &prefabName) {
-        std::string result;
-
-        for (int i = 0; i < static_cast<int>(prefabName.size()); i++) {
-            const char c = prefabName[i];
-
-            if ( i > 0 && std::isupper(static_cast<unsigned char>(c)) && std::islower(static_cast<unsigned char>(prefabName[i - 1])))
-                result += ' ';
-
-            result += c;
-        }
-
-        return result;
+    constexpr CreateItem meshes[] = {
+        {"Cube", "onCreateCube"}, {"Sphere", "onCreateSphere"}, {"Plane", "onCreatePlane"},
+        {"Cylinder", "onCreateCylinder"}, {"Cone", "onCreateCone"}, {"Torus", "onCreateTorus"},
+    };
+    constexpr CreateItem lights[] = {
+        {"Directional", "onCreateDirectionalLight"}, {"Point", "onCreatePointLight"}, {"Spot", "onCreateSpotLight"},
     };
 
-    const size_t prefixLength = strlen(PrefabPrefix) - 3;
+    if (ImGui::BeginMenu(ICON_PX_BOX "  3D Object")) {
+        for (const auto &[label, command] : meshes)
+            if (ImGui::MenuItem(label))
+                CreateAndSelect([command] { Execute(command); });
+        ImGui::EndMenu();
+    }
 
-    std::vector<std::string> prefabs;
+    if (ImGui::BeginMenu(ICON_PX_LIGHTBULB "  Light")) {
+        for (const auto &[label, command] : lights)
+            if (ImGui::MenuItem(label))
+                CreateAndSelect([command] { Execute(command); });
+        ImGui::EndMenu();
+    }
 
-    const auto& commands = CommandManager::GetCommands();
+    if (ImGui::MenuItem(ICON_PX_CAMERA "  Camera"))
+        CreateAndSelect([] { Execute("onCreateCamera"); });
+    if (ImGui::MenuItem(ICON_PX_VOLUME_3 "  Audio Source"))
+        CreateAndSelect([] { Execute("onCreateAudioSource"); });
+    if (ImGui::MenuItem(ICON_PX_SQUARE_DASHED_CURSOR "  Hitbox"))
+        CreateAndSelect([] { Execute("onCreateBoxHitbox"); });
 
-    for (const auto& [name, command] : commands)
-        if (name.starts_with(PrefabPrefix))
-            prefabs.emplace_back(name.substr(prefixLength));
+    ImGui::Separator();
 
-    std::ranges::sort(prefabs.begin(), prefabs.end());
+    if (ImGui::MenuItem(ICON_PX_FOLDER "  Model from File..."))
+        m_showOpenModelDialog = true;
+    if (ImGui::MenuItem(ICON_PX_PACKAGE "  Prefab..."))
+        m_showOpenPrefabsDialog = true;
+}
 
-    ImGui::BeginChild("PrefabList", ImVec2(250, 200), true);
+// ---------------------------------------------------------------------------
+// Toolbar / status bar / dockspace
+// ---------------------------------------------------------------------------
 
-    for (const auto& prefabName : prefabs) {
-        const std::string displayName = formatPrefab(prefabName);
+void DebugOverlay::RenderPlayControls() {
+    const bool   playing = IsPlaying();
+    const float  height  = ImGui::GetFrameHeight();
+    const ImVec2 button  = {height * 1.4f, height};
 
-        if (ImGui::Selectable(displayName.c_str(), false, ImGuiSelectableFlags_AllowDoubleClick))
-            if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
-                const std::string commandName = std::string(PrefabPrefix) + prefabName;
+    const float groupWidth = button.x * 3.0f + ImGui::GetStyle().ItemSpacing.x * 2.0f;
+    ImGui::SameLine((ImGui::GetWindowWidth() - groupWidth) * 0.5f);
 
-                CommandManager::ExecuteCommand(commandName, {});
+    if (!playing) {
+        if (EditorStyle::AccentButton(ICON_PX_PLAY, button))
+            Play();
+        ImGui::SetItemTooltip("Play (Ctrl+P)");
+    } else {
+        if (EditorStyle::ToggleButton(ICON_PX_PLAY, true, button))
+            Stop();
+        ImGui::SetItemTooltip("Stop (Ctrl+P)");
+    }
 
-                ImGui::CloseCurrentPopup();
-                break;
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!playing);
+
+    if (EditorStyle::ToggleButton(ICON_PX_PAUSE, playing && IsPaused(), button))
+        TogglePause();
+    ImGui::SetItemTooltip("Pause");
+
+    ImGui::SameLine();
+
+    if (EditorStyle::ToggleButton(ICON_PX_STOP, false, button))
+        Stop();
+    ImGui::SetItemTooltip("Stop");
+
+    ImGui::EndDisabled();
+}
+
+void DebugOverlay::RenderStatusBar() {
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {10.0f, 3.0f});
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, EditorStyle::Bg1);
+
+    if (ImGui::BeginViewportSideBar("##StatusBar", ImGui::GetMainViewport(), ImGuiDir_Down,
+                                    ImGui::GetFrameHeight(), SideBarFlags)) {
+        ImGui::Text(ICON_PX_CLAPPERBOARD "  %s%s", GetSceneName().c_str(), m_sceneDirty ? " *" : "");
+
+        ImGui::SameLine(0.0f, 24.0f);
+        ImGui::TextDisabled("%zu entities", m_ctx.ecs->GetEntityCount());
+
+        ImGui::SameLine(0.0f, 24.0f);
+        if (!IsPlaying())
+            ImGui::TextDisabled("Edit mode");
+        else if (IsPaused())
+            ImGui::TextColored(EditorStyle::Warning, ICON_PX_PAUSE "  Paused");
+        else
+            ImGui::TextColored(EditorStyle::FoxHi, ICON_PX_PLAY "  Playing");
+
+        char fps[32];
+        std::snprintf(fps, sizeof(fps), "%.0f FPS", ImGui::GetIO().Framerate);
+
+        ImGui::SameLine(ImGui::GetWindowWidth() - ImGui::CalcTextSize(fps).x - 12.0f);
+        ImGui::TextDisabled("%s", fps);
+    }
+    ImGui::End();
+
+    ImGui::PopStyleColor();
+    ImGui::PopStyleVar();
+}
+
+void DebugOverlay::RenderDockSpace() {
+    const ImGuiID id = ImGui::GetID("WildFoxDockSpace");
+
+    if (m_resetLayout || !ImGui::DockBuilderGetNode(id)) {
+        BuildDefaultLayout(id);
+        m_resetLayout = false;
+        m_focusScene  = true;
+    }
+
+    ImGui::DockSpaceOverViewport(id, ImGui::GetMainViewport());
+}
+
+void DebugOverlay::BuildDefaultLayout(const ImGuiID dockspaceId) {
+    ImGui::DockBuilderRemoveNode(dockspaceId);
+    ImGui::DockBuilderAddNode(dockspaceId, ImGuiDockNodeFlags_DockSpace);
+    ImGui::DockBuilderSetNodeSize(dockspaceId, ImGui::GetMainViewport()->WorkSize);
+
+    ImGuiID center     = dockspaceId;
+    ImGuiID right      = ImGui::DockBuilderSplitNode(center, ImGuiDir_Right, 0.24f, nullptr, &center);
+    ImGuiID outliner   = ImGui::DockBuilderSplitNode(right,  ImGuiDir_Up,    0.38f, nullptr, &right);
+    ImGuiID debug      = ImGui::DockBuilderSplitNode(right,  ImGuiDir_Down,  0.40f, nullptr, &right);
+    ImGuiID properties = right;
+
+    ImGui::DockBuilderDockWindow(HierarchyWindow, outliner);
+    ImGui::DockBuilderDockWindow(InspectorWindow, properties);
+    ImGui::DockBuilderDockWindow(EditorViewportWindow::WindowName, center);
+    ImGui::DockBuilderDockWindow(GameViewportWindow::WindowName, center);
+    ImGui::DockBuilderDockWindow("Script Editor", center);
+
+    for (const auto &mode : debugModeBar.GetModes())
+        ImGui::DockBuilderDockWindow(DebugModeBar::PanelWindowName(*mode).c_str(), debug);
+
+    ImGui::DockBuilderFinish(dockspaceId);
+}
+
+// ---------------------------------------------------------------------------
+// Scene
+// ---------------------------------------------------------------------------
+
+std::string DebugOverlay::GetSceneName() const {
+    if (!HasSceneFile()) return "Untitled";
+
+    return fs::path(m_ctx.sceneManager->GetCurrentScenePath()).filename().string();
+}
+
+bool DebugOverlay::HasSceneFile() const {
+    return m_ctx.sceneManager && !m_ctx.sceneManager->GetCurrentScenePath().empty();
+}
+
+void DebugOverlay::RequestAction(std::function<void()> action) {
+    if (!m_sceneDirty) {
+        action();
+        return;
+    }
+
+    m_pendingAction     = std::move(action);
+    m_showUnsavedDialog = true;
+}
+
+void DebugOverlay::NewScene() {
+    Stop();
+    Execute("onNewScene");
+
+    m_ctx.sceneManager->SetCurrentScenePath("");
+    m_selected   = entt::null;
+    m_sceneDirty = false;
+}
+
+void DebugOverlay::OpenScene(const std::string &name) {
+    Stop();
+    Execute("onLoadScene", name);
+
+    m_selected   = entt::null;
+    m_sceneDirty = false;
+
+    m_settings.lastScene = name;
+    m_settings.Save();
+}
+
+bool DebugOverlay::SaveScene() {
+    if (IsPlaying()) {
+        Toastr::Instance().Warning("Stop the game before saving");
+        return false;
+    }
+
+    if (!HasSceneFile()) {
+        OpenSaveAsDialog();
+        return false;
+    }
+
+    return SaveSceneAs(GetSceneName());
+}
+
+bool DebugOverlay::SaveSceneAs(const std::string &name) {
+    if (!m_ctx.serializer->SaveScene(name + ".json", m_ctx.materialManager)) {
+        Toastr::Instance().Error("Failed to save scene '" + name + "'");
+        return false;
+    }
+
+    m_ctx.sceneManager->SetCurrentScenePath((fs::path(m_ctx.serializer->GetSavesDirectory()) / name).string());
+    m_sceneDirty = false;
+
+    m_settings.lastScene = name;
+    m_settings.Save();
+
+    Logger::Log(LogLevel::INFO, "Scene saved: " + name);
+    Toastr::Instance().Success("Saved '" + name + "'");
+
+    return true;
+}
+
+void DebugOverlay::OpenSaveAsDialog() {
+    if (IsPlaying()) {
+        Toastr::Instance().Warning("Stop the game before saving");
+        return;
+    }
+
+    const std::string current = HasSceneFile() ? GetSceneName() : "";
+    std::snprintf(m_saveAsBuf, sizeof(m_saveAsBuf), "%s", current.c_str());
+    m_showSaveAsDialog = true;
+}
+
+void DebugOverlay::MarkDirty() {
+    if (!IsPlaying())
+        m_sceneDirty = true;
+}
+
+// ---------------------------------------------------------------------------
+// Play mode
+// ---------------------------------------------------------------------------
+
+bool DebugOverlay::IsPlaying() const {
+    return m_ctx.sceneManager && m_ctx.sceneManager->IsInPlayMode();
+}
+
+bool DebugOverlay::IsPaused() const {
+    return m_ctx.sceneManager && m_ctx.sceneManager->IsDebugPaused();
+}
+
+void DebugOverlay::Play() {
+    if (IsPlaying()) return;
+
+    Execute("onPlayGame");
+
+    if (IsPaused())
+        m_ctx.sceneManager->ResumeScripts();
+    if (m_ctx.physicsModule)
+        m_ctx.physicsModule->SetPaused(false);
+}
+
+void DebugOverlay::Stop() {
+    if (!IsPlaying()) return;
+
+    Execute("onStopGame");
+
+    if (m_ctx.physicsModule)
+        m_ctx.physicsModule->SetPaused(false);
+}
+
+void DebugOverlay::TogglePause() {
+    if (!IsPlaying()) return;
+
+    const bool pause = !IsPaused();
+    pause ? m_ctx.sceneManager->PauseScripts() : m_ctx.sceneManager->ResumeScripts();
+
+    if (m_ctx.physicsModule)
+        m_ctx.physicsModule->SetPaused(pause);
+}
+
+// ---------------------------------------------------------------------------
+// Selection
+// ---------------------------------------------------------------------------
+
+void DebugOverlay::Select(const entt::entity e) {
+    m_selected              = e;
+    m_selectedFromHierarchy = true;
+}
+
+void DebugOverlay::DeleteSelected() {
+    if (m_selected == entt::null) return;
+
+    m_ctx.ecs->DestroyEntity(m_selected);
+    m_selected = entt::null;
+    MarkDirty();
+}
+
+void DebugOverlay::FocusSelected() {
+    if (m_ctx.editorCamera)
+        EditorViewportWindow::Focus(*m_ctx.ecs, m_selected, *m_ctx.editorCamera);
+}
+
+void DebugOverlay::BeginRename(const entt::entity e) {
+    if (e == entt::null || !m_ctx.ecs->HasComponent<c_Tag>(e)) return;
+
+    std::snprintf(m_renameBuf, sizeof(m_renameBuf), "%s", m_ctx.ecs->GetComponent<c_Tag>(e).name.c_str());
+
+    m_renaming      = e;
+    m_focusRename   = true;
+    m_showHierarchy = true;
+}
+
+void DebugOverlay::CreateAndSelect(const std::function<void()> &create) {
+    auto *ecs = m_ctx.ecs;
+
+    const auto newestId = [ecs] {
+        uint64_t     maxId  = 0;
+        entt::entity newest = entt::null;
+
+        ecs->Each<c_ID>([&](const entt::entity e, const c_ID &id) {
+            if (newest == entt::null || id.id > maxId) {
+                maxId  = id.id;
+                newest = e;
             }
-    }
+        });
 
-    ImGui::EndChild();
+        return std::make_pair(maxId, newest);
+    };
 
-    ImGui::Spacing();
+    const auto [before, _] = newestId();
+    create();
+    const auto [after, newest] = newestId();
 
-    if (ImGui::Button("Cancel"))
-        ImGui::CloseCurrentPopup();
+    if (newest != entt::null && after > before)
+        m_selected = EditorPicking::ResolveSelectable(*ecs, newest);
 
-    ImGui::EndPopup();
-}
-
-void DebugOverlay::RefreshAvailableScenes(SceneSerializer &ss) {
-    m_availableScenes = ss.GetAvailableScenes();
-    std::ranges::sort(m_availableScenes);
-    m_selectedScene = -1;
-    m_scenesLoaded = true;
-}
-
-std::vector<std::string> DebugOverlay::GetAvailableObjects() {
-    const auto &folderPath = FilePath::RelativeToAbsolute("assets/objects/");
-    std::vector<std::string> filePaths;
-
-    try {
-        for (const auto &entry : fs::recursive_directory_iterator(folderPath))
-            if (entry.is_regular_file())
-                filePaths.push_back(FilePath::AbsoluteToRelative(entry.path().string()));
-    } catch (std::exception &e) {
-        Logger::Log(LogLevel::ERROR, e.what());
-    }
-
-    return filePaths;
+    MarkDirty();
 }

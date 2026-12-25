@@ -8,6 +8,8 @@ void OnUpdate(float dt)
     Transform@ t = GetSelfTransform();
     if (t is null) return;
 
-    t.rotation.y += speedY * dt;
-    t.rotation.x += speedX * dt;
+    vec3 rot = t.rotation;
+    rot.y += speedY * dt;
+    rot.x += speedX * dt;
+    t.rotation = rot;
 }

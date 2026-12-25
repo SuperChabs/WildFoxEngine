@@ -6,6 +6,7 @@
 #include "core/logging/Logger.h"
 #include "resource/ResourceModule.h"
 #include "rendering/RenderingModule.h"
+#include "physics/PhysicsModule.h"
 #include "scene/SceneModule.h"
 
 UIModule::UIModule(ECSWorld *ecs, ModuleManager *mm, GLFWwindow *window)
@@ -44,7 +45,7 @@ void UIModule::Update(float /*deltaTime*/) {
 
     Framebuffer *sceneFB = m_debugOverlay->GetEditorFramebuffer();
     const ImVec2 sceneViewportSize = m_debugOverlay->GetGraphicsViewportSize();
-    if (m_debugOverlay->GetEditorViewportWindow()->IsOpen()) {
+    if (m_debugOverlay->GetEditorViewportWindow()->IsVisible()) {
         sceneFB->Bind();
 
         renderer->BeginFrame();
@@ -63,8 +64,18 @@ void UIModule::Update(float /*deltaTime*/) {
 
     m_cameraController->Update(m_debugOverlay->IsGraphicsViewportHovered());
 
+    const EditorContext ctx = {
+        .ecs             = ecs,
+        .materialManager = matManager,
+        .serializer      = serializer,
+        .sceneManager    = mm->GetModule<SceneModule>()->GetSceneManager(),
+        .physicsModule   = physicsModule,
+        .editorCamera    = m_editorCamera.get(),
+        .window          = window
+    };
+
     m_imGuiManager->BeginFrame();
-    m_debugOverlay->Render(ecs, matManager, serializer, *m_editorCamera, physicsModule);
+    m_debugOverlay->Render(ctx);
     m_imGuiManager->EndFrame();
 }
 

@@ -2,15 +2,18 @@
 
 #include <imgui.h>
 
-#include <string>
+#include <functional>
 #include <memory>
+#include <optional>
+#include <string>
+#include <vector>
 
 #include "ECS/World.h"
-#include "resource/material/MaterialManager.h"
 #include "core/CommandManager.h"
-#include "scene/serializer/SceneSerializer.h"
 #include "rendering/core/Framebuffer.h"
-#include "UI/EditorCamera.h"
+
+#include "EditorContext.h"
+#include "EditorSettings.h"
 
 #include "panels/componentPanels/IconPanel.h"
 #include "panels/componentPanels/LightPanel.h"
@@ -22,26 +25,67 @@
 #include "panels/componentPanels/RigidBodyPanel.h"
 #include "panels/componentPanels/TagPanel.h"
 #include "panels/componentPanels/TransformPanel.h"
-#include "panels/controlPanels/PhysicsControlPanel.h"
-#include "panels/controlPanels/RenderControlPanel.h"
 
+#include "UI/debug/DebugModeBar.h"
 #include "UI/windows/EditorViewportWindow.h"
 #include "UI/windows/GameViewportWindow.h"
 
 #include "Editor.h"
 
 class DebugOverlay {
-    entt::entity m_selected = entt::null;
+    EditorContext m_ctx;
+    entt::entity  m_selected = entt::null;
 
-    char m_scenePathBuf[512]  = "scene.json";
-    char m_scriptPathBuf[256] = "assets/scripts/script.as";
-    char m_entityNameBuf[128] = "New Entity";
+    // --- hierarchy ---
+    char         m_hierarchySearch[128]{};
+    char         m_renameBuf[128]{};
+    entt::entity m_renaming              = entt::null;
+    entt::entity m_lastSelected          = entt::null;
+    bool         m_focusRename           = false;
+    bool         m_sortAlphabetically    = false;
+    bool         m_selectedFromHierarchy = false;
+    bool         m_revealSelected        = false;
 
+    // --- inspector ---
+    char m_componentSearch[64]{};
+
+    // --- scene state ---
+    EditorSettings        m_settings;
+    std::string           m_windowTitle;
+    std::function<void()> m_pendingAction;
+    bool                  m_sceneDirty  = false;
+    bool                  m_wasPlaying  = false;
+    bool                  m_startupDone = false;
+    bool                  m_forceClose  = false;
+
+    // --- dialogs ---
     char m_modelPath[512]{};
+    char m_saveAsBuf[128]{};
+    char m_buildPathBuf[512]{};
 
     bool m_showOpenModelDialog   = false;
     bool m_showOpenPrefabsDialog = false;
-    bool m_vsync                 = true;
+    bool m_showBuildGameDialog   = false;
+    bool m_showOpenSceneDialog   = false;
+    bool m_showSaveAsDialog      = false;
+    bool m_showUnsavedDialog     = false;
+
+    bool                m_pickingBuildDir = false;
+    std::optional<bool> m_lastBuildOk;
+    std::string         m_lastBuildPath;
+
+    std::vector<std::string> m_availableScenes;
+    std::vector<std::string> m_availableObjects;
+    int                      m_selectedScene  = -1;
+    int                      m_selectedObject = -1;
+    std::string              m_pendingDeleteScene;
+
+    // --- windows ---
+    bool m_showHierarchy = true;
+    bool m_showInspector = true;
+    bool m_resetLayout   = false;
+    bool m_focusScene    = true;
+    bool m_vsync         = true;
 
     AudioPanel          audioPanel;
     TagPanel            tagPanel;
@@ -53,33 +97,28 @@ class DebugOverlay {
     IconPanel           iconPanel;
     RigidBodyPanel      rigidPanel;
     ColliderPanel       colliderPanel;
-    PhysicsControlPanel physicsControlPanel;
 
+    DebugModeBar         debugModeBar;
     EditorViewportWindow editorViewportWindow;
     GameViewportWindow   gameViewportWindow;
 
     std::unique_ptr<Framebuffer> editorFramebuffer;
     std::unique_ptr<Framebuffer> gameFramebuffer;
 
-    std::vector<std::string> m_availableScenes;
-    std::vector<std::string> m_availableObjects;
-    int m_selectedScene = -1;
-    int m_selectedObject = -1;
-    bool m_scenesLoaded = false;
-
-    std::string m_pendingDeleteScene;
-
     CodeEditor editor;
 
     constexpr static auto PrefabPrefix = "PrFb_";
+
+    static constexpr auto HierarchyWindow = ICON_PX_BULLETLIST "  Hierarchy###Hierarchy";
+    static constexpr auto InspectorWindow = ICON_PX_SLIDERS "  Inspector###Inspector";
 
 public:
     bool visible = true;
 
     DebugOverlay();
+    ~DebugOverlay();
 
-    void Render(ECSWorld *ecs, MaterialManager *materialManager, SceneSerializer *ss, EditorCamera &editorCamera,
-        PhysicsModule *physicsModule);
+    void Render(const EditorContext &ctx);
 
     [[nodiscard]] ImVec2 GetGraphicsViewportSize() const { return editorViewportWindow.GetViewportSize(); }
     [[nodiscard]] ImVec2 GetGraphicsViewportPose() const { return editorViewportWindow.GetViewportPos(); }
@@ -98,26 +137,70 @@ public:
     [[nodiscard]] GameViewportWindow *GetGameViewportWindow()     { return &gameViewportWindow; }
 
 private:
-    void RenderSceneTab(SceneSerializer *ss);
-    void RenderHierarchyTab(ECSWorld *ecs);
-    void RenderEntityNode(entt::entity e, ECSWorld *ecs, entt::entity &toDelete,
-        std::pair<entt::entity, entt::entity> &parentChild);
-    void RenderInspectorTab(ECSWorld *ecs, MaterialManager *materialManager);
-    void RenderUpperMenuTab();
+    // --- frame / layout (DebugOverlay.cpp) ---
+    void RenderMainMenu();
+    void RenderCreateMenuItems(entt::entity parent);
+    void RenderPlayControls();
+    void RenderStatusBar();
+    void RenderDockSpace();
+    void BuildDefaultLayout(ImGuiID dockspaceId);
+    void HandleShortcuts();
+    void UpdateWindowTitle();
+    void UpdatePlayState();
+    void UpdateSelectionState();
+    void RunStartup();
+
+    // --- scene ---
+    [[nodiscard]] std::string GetSceneName() const;
+    [[nodiscard]] bool HasSceneFile() const;
+    void RequestAction(std::function<void()> action);
+    void NewScene();
+    void OpenScene(const std::string &name);
+    bool SaveScene();
+    bool SaveSceneAs(const std::string &name);
+    void OpenSaveAsDialog();
+    void MarkDirty();
+
+    // --- play mode ---
+    [[nodiscard]] bool IsPlaying() const;
+    [[nodiscard]] bool IsPaused() const;
+    void Play();
+    void Stop();
+    void TogglePause();
+
+    // --- selection ---
+    void Select(entt::entity e);
+    void DeleteSelected();
+    void FocusSelected();
+    void BeginRename(entt::entity e);
+    void CreateAndSelect(const std::function<void()> &create);
+
+    // --- panels (DebugOverlayPanels.cpp) ---
+    void RenderHierarchyTab();
+    void RenderHierarchyContextMenu();
+    void RenderEntityNode(entt::entity e, entt::entity &toDelete, std::pair<entt::entity, entt::entity> &parentChild);
+    void RenderFilteredEntities(const std::string &filter);
+    bool RenderEntityLabel(entt::entity e, ImGuiTreeNodeFlags flags);
+    void RenderInspectorTab();
+    void RenderAddComponentPopup();
+    [[nodiscard]] bool IsAncestorOf(entt::entity ancestor, entt::entity e);
+
+    // --- dialogs (DebugOverlayDialogs.cpp) ---
     void RenderOpenModelDialog();
     void RenderPrefabsDialog();
-    void RefreshAvailableScenes(SceneSerializer &ss);
+    void RenderOpenBuildGameDialog();
+    void RenderOpenSceneDialog();
+    void RenderSaveAsDialog();
+    void RenderUnsavedChangesDialog();
+    void RefreshAvailableScenes();
 
     static std::vector<std::string> GetAvailableObjects();
+
+    static void OnWindowClose(GLFWwindow *window);
 
     static void Execute(const char *name, const CommandArgs &args) {
         if (CommandManager::HasCommand(name))
             CommandManager::ExecuteCommand(name, args);
-    }
-
-    static void ExecuteItem(const char *label, const char *command) {
-        if (ImGui::MenuItem(label))
-            Execute(command);
     }
 
     static void Execute(const char *name) {

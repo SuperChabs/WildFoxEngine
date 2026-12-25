@@ -9,13 +9,13 @@
 #include "Logger.h"
 
 class FileLogger : public ILogSink {
-    std::string folderName;
-    std::string timeStr;
-    std::string logPath;
-    std::ofstream file;
+    std::string   m_folderName;
+    std::string   m_timeStr;
+    std::string   m_logPath;
+    std::ofstream m_file;
 
-    std::atomic<bool> isShuttingDown{false};
-    std::mutex fileMutex;
+    std::atomic<bool> m_isShuttingDown{false};
+    std::mutex        m_fileMutex;
 
 public:
     FileLogger();

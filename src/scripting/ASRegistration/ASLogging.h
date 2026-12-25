@@ -3,6 +3,7 @@
 #include <angelscript.h>
 #include <string>
 
+#include "ASMakro.h"
 #include "core/logging/Logger.h"
 
 inline void ScriptLog(const std::string &msg) { Logger::Log(LogLevel::SCRIPT, msg); }

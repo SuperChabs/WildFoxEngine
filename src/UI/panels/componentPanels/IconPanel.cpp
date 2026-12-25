@@ -3,10 +3,11 @@
 #include <imgui.h>
 
 #include "ECS/components/Icon.h"
+#include "UI/style/EditorStyle.h"
 
 void IconPanel::Render(ECSWorld *ecs, entt::entity entity) {
     if (!ecs->HasComponent<c_Icon>(entity)) return;
-    if (!ImGui::CollapsingHeader("Icon Settings")) return;
+    if (!EditorStyle::ComponentHeader("Icon")) return;
 
     auto &icon = ecs->GetComponent<c_Icon>(entity);
 

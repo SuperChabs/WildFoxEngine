@@ -7,13 +7,19 @@
 #include "ECS/components/Audio.h"
 #include "FileSelector.h"
 #include "core/FilePath.h"
+#include "UI/style/EditorStyle.h"
 
 void AudioPanel::Render(ECSWorld *ecs, entt::entity entity) {
     const bool hasSource = ecs->HasComponent<c_AudioSource>(entity);
     if (!hasSource) return;
 
-    if (!ImGui::CollapsingHeader("Audio"))
+    bool remove = false;
+    const bool open = EditorStyle::ComponentHeader("Audio", 0, &remove);
+    if (remove) {
+        ecs->RemoveComponent<c_AudioSource>(entity);
         return;
+    }
+    if (!open) return;
 
     if (hasSource)
         RenderSource(ecs, entity);

@@ -4,10 +4,17 @@
 #include <imgui.h>
 
 #include "ECS/components/Transform.h"
+#include "UI/style/EditorStyle.h"
 
 void RigidBodyPanel::Render(ECSWorld *ecs, entt::entity entity) {
     if (!ecs->HasComponent<c_RigidBody>(entity)) return;
-    if (!ImGui::CollapsingHeader("Rigid Body", ImGuiTreeNodeFlags_DefaultOpen)) return;
+    bool remove = false;
+    const bool open = EditorStyle::ComponentHeader("Rigid Body", ImGuiTreeNodeFlags_DefaultOpen, &remove);
+    if (remove) {
+        ecs->RemoveComponent<c_RigidBody>(entity);
+        return;
+    }
+    if (!open) return;
 
     auto &rb = ecs->GetComponent<c_RigidBody>(entity);
     auto &t = ecs->GetComponent<c_Transform>(entity);

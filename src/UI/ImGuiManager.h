@@ -23,7 +23,6 @@ public:
     void BeginFrame();
     void EndFrame();
 
-    void RedFoxTheme();
 
     [[nodiscard]]
     bool IsInitialized() const;

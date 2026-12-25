@@ -4,9 +4,10 @@
 #include "FileSelector.h"
 #include "core/FilePath.h"
 #include "core/logging/Logger.h"
+#include "UI/style/EditorStyle.h"
 
 void MaterialPanel::Render(ECSWorld *ecs, entt::entity entity, MaterialManager *materialManager) {
-    if (!ImGui::CollapsingHeader("Material")) return;
+    if (!EditorStyle::ComponentHeader("Material")) return;
 
     if (ecs->HasComponent<c_Material>(entity)) {
         const auto &matComp = ecs->GetComponent<c_Material>(entity);

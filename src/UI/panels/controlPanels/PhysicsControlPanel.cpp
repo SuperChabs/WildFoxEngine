@@ -53,11 +53,6 @@ void PhysicsControlPanel::Render(ECSWorld *world, PhysicsModule *physicsModule) 
     ImGui::Separator();
     ImGui::Spacing();
 
-    // --- Debug draw ---
-    static bool drawDebug = false;
-    if (ImGui::Checkbox("Draw Colliders", &drawDebug))
-        CommandManager::ExecuteCommand("setDebugPhysicsRender", {drawDebug});
-
     // --- Joint ---
     if (ImGui::Button("Create Joint")) {
         m_showOpenJointDialog = true;

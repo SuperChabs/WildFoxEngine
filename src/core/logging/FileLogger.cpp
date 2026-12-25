@@ -6,62 +6,66 @@
 #include <filesystem>
 
 #include "../platform/PlatformTime.h"
+#include "core/FilePath.h"
 
 namespace fs = std::filesystem;
 
-FileLogger::FileLogger()
-    : folderName("../log") {
-    if (!fs::exists("../log"))
-        fs::create_directory(folderName);
+FileLogger::FileLogger() {
+    const auto &fullPath = FilePath::RelativeToAbsolute("log");
+
+    m_folderName = fullPath;
+
+    if (!fs::exists(m_folderName))
+        fs::create_directory(m_folderName);
 }
 
 FileLogger::~FileLogger() {
-    isShuttingDown.store(true);
+    m_isShuttingDown.store(true);
 
-    std::lock_guard lock(fileMutex);
-    if (file.is_open()) {
-        file.flush();
-        file.close();
+    std::lock_guard lock(m_fileMutex);
+    if (m_file.is_open()) {
+        m_file.flush();
+        m_file.close();
     }
 }
 
 void FileLogger::write(const LogData &data) {
-    if (isShuttingDown.load()) return;
+    if (m_isShuttingDown.load()) return;
 
-    std::lock_guard lock(fileMutex);
+    std::lock_guard lock(m_fileMutex);
 
-    if (!file.is_open())
+    if (!m_file.is_open())
         OpenLogFile(data);
 
     const char *lvl = LevelToString(data.lvl);
     const char *cat = CategoryToString(data.cat);
 
-    if (file.is_open()) {
+    if (m_file.is_open()) {
         if (data.showOrigin)
-            file << std::format("[{}] [{}] [{}] {} ({}:{})",
-                                timeStr,
+            m_file << std::format("[{}] [{}] [{}] {} ({}:{})",
+                                m_timeStr,
                                 lvl,
                                 cat,
                                 data.m,
                                 data.f,
                                 data.line) << std::endl;
         else
-            file << std::format("[{}] [{}] [{}] {}",
-                                timeStr,
+            m_file << std::format("[{}] [{}] [{}] {}",
+                                m_timeStr,
                                 lvl,
                                 cat,
                                 data.m) << std::endl;
 
-        file.flush();
+        m_file.flush();
     }
 }
 
 void FileLogger::OpenLogFile(const LogData &data) {
-    timeStr = FormatTime(data.timestamp);
+    m_timeStr = FormatTime(data.timestamp);
     std::string dateStr = FormatDate(data.timestamp);
 
-    logPath = folderName + "/" + std::format("log-{}-{}.txt", dateStr, timeStr);
-    file.open(logPath, std::ios::app);
+    m_logPath = m_folderName + "/" + std::format("log-{}-{}.txt", dateStr, m_timeStr);
+    m_file.open(m_logPath, std::ios::app);
 }
 
 const char *FileLogger::LevelToString(const LogLevel lvl) {

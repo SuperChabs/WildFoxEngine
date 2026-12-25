@@ -4,10 +4,11 @@
 #include <imgui.h>
 
 #include "../../../rendering/Light.h"
+#include "UI/style/EditorStyle.h"
 
 void LightPanel::Render(ECSWorld *ecs, entt::entity entity) {
     if (!ecs->HasComponent<c_Light>(entity)) return;
-    if (!ImGui::CollapsingHeader("Light", ImGuiTreeNodeFlags_DefaultOpen)) return;
+    if (!EditorStyle::ComponentHeader("Light", ImGuiTreeNodeFlags_DefaultOpen)) return;
 
     auto &light = ecs->GetComponent<c_Light>(entity);
 

@@ -8,8 +8,13 @@ void GameViewportWindow::Render(Framebuffer *framebuffer) {
     ImGui::SetNextWindowSize({800, 650}, ImGuiCond_FirstUseEver);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0, 0});
 
-    std::string windowTitle = "Game Viewport";
-    ImGui::Begin(windowTitle.c_str(), &isOpen);
+    isVisible = ImGui::Begin(WindowName, &isOpen, ViewportFlags);
+    if (!isVisible) {
+        isHovered = isFocused = false;
+        ImGui::End();
+        ImGui::PopStyleVar();
+        return;
+    }
 
     isHovered = ImGui::IsWindowHovered();
     isFocused = ImGui::IsWindowFocused();

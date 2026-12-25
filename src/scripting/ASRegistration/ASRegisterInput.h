@@ -47,6 +47,12 @@ inline void RegisterInput(asIScriptEngine *engine, Input *input) {
     r = engine->RegisterEnumValue("Key", "KEY_LEFT_SHIFT", static_cast<int>(Key::KEY_LEFT_SHIFT));
     AS_CHECK(r, "KEY_LEFT_SHIFT");
 
+    r = engine->RegisterEnumValue("Key", "KEY_LEFT", static_cast<int>(Key::KEY_LEFT));
+    AS_CHECK(r, "KEY_LEFT");
+
+    r = engine->RegisterEnumValue("Key", "KEY_RIGHT", static_cast<int>(Key::KEY_RIGHT));
+    AS_CHECK(r, "KEY_RIGHT");
+
     r = engine->RegisterGlobalFunction(
         "bool IsKeyDown(Key key)",
         asFUNCTIONPR(IsKeyDown, (Input *, Key), bool),

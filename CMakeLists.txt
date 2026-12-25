@@ -496,6 +496,28 @@ add_executable(WildFoxGame ${WFE_GAME_SOURCES})
 
 target_link_libraries(WildFoxGame PRIVATE WildFoxRuntime)
 
+# Game runtime: the exe + its non-system shared libraries, collected after
+# every build into game_runtime/. The editor's Build copies this folder into
+# MyGame/bin. Old-style RPATH (not RUNPATH) so $ORIGIN also applies to the
+# libraries' own dependencies (libsndfile -> libFLAC, ...).
+set(WFE_GAME_RUNTIME_DIR "${CMAKE_BINARY_DIR}/game_runtime")
+
+if(UNIX AND NOT APPLE)
+    set_target_properties(WildFoxGame PROPERTIES BUILD_RPATH "\$ORIGIN")
+    target_link_options(WildFoxGame PRIVATE "LINKER:--disable-new-dtags")
+
+    add_custom_command(TARGET WildFoxGame POST_BUILD
+            COMMAND ${CMAKE_COMMAND}
+                -DEXE=$<TARGET_FILE:WildFoxGame>
+                -DOUT_DIR=${WFE_GAME_RUNTIME_DIR}
+                -P ${CMAKE_SOURCE_DIR}/cmake/CollectGameRuntime.cmake
+            COMMENT "Collecting game runtime into ${WFE_GAME_RUNTIME_DIR}"
+    )
+endif()
+
+add_dependencies(WildFoxEditor WildFoxGame)
+target_compile_definitions(WildFoxEditor PRIVATE GAME_RUNTIME_DIR="${WFE_GAME_RUNTIME_DIR}")
+
 set(WFE_EXECUTABLES WildFoxEditor WildFoxGame)
 
 foreach(exe ${WFE_EXECUTABLES})

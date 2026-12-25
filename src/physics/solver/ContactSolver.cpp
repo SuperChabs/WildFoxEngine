@@ -6,8 +6,6 @@
 void ContactSolver::ResolveContact(ContactInfo &contact) {
     auto &rb_a = contact.bodyA->rigidBody;
     auto &rb_b = contact.bodyB->rigidBody;
-    auto &col_a  = contact.bodyA->collider;
-    auto &col_b  = contact.bodyB->collider;
     auto &t_a  = contact.bodyA->transform;
     auto &t_b  = contact.bodyB->transform;
 

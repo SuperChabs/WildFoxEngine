@@ -114,3 +114,6 @@ assets/sounds/
 assets/scripts/
 
 
+
+# Editor per-user state
+editor.json

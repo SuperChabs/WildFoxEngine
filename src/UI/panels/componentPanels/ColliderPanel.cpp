@@ -11,6 +11,7 @@
 #include "ECS/components/Physics.h"
 #include "ECS/components/Rendering.h"
 #include "ECS/components/Transform.h"
+#include "UI/style/EditorStyle.h"
 
 namespace {
     bool CollectMeshVertices(ECSWorld *ecs, const entt::entity root, std::vector<glm::vec3> &points) {
@@ -48,7 +49,13 @@ void ColliderPanel::Render(ECSWorld *ecs, entt::entity entity) {
     static int maxHullVertices = 256;
 
     if (!ecs->HasComponent<c_Collider>(entity)) return;
-    if (!ImGui::CollapsingHeader("Collider", ImGuiTreeNodeFlags_DefaultOpen)) return;
+    bool remove = false;
+    const bool open = EditorStyle::ComponentHeader("Collider", ImGuiTreeNodeFlags_DefaultOpen, &remove);
+    if (remove) {
+        ecs->RemoveComponent<c_Collider>(entity);
+        return;
+    }
+    if (!open) return;
 
     auto &c = ecs->GetComponent<c_Collider>(entity);
 

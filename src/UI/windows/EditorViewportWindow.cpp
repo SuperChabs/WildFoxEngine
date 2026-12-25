@@ -18,11 +18,20 @@ void EditorViewportWindow::Render(ECSWorld &ecs, entt::entity &selected, Framebu
     ImGui::SetNextWindowSize({800, 650}, ImGuiCond_FirstUseEver);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0, 0});
 
-    std::string windowTitle = "Editor Viewport";
-    ImGui::Begin(windowTitle.c_str(), &isOpen);
+    m_manipulated = false;
+
+    isVisible = ImGui::Begin(WindowName, &isOpen, ViewportFlags);
+    if (!isVisible) {
+        isHovered = isFocused = false;
+        ImGui::End();
+        ImGui::PopStyleVar();
+        return;
+    }
 
     isHovered = ImGui::IsWindowHovered();
     isFocused = ImGui::IsWindowFocused();
+
+    RenderHeader();
 
     ImVec2 size = ImGui::GetContentRegionAvail();
 
@@ -48,6 +57,8 @@ void EditorViewportWindow::Render(ECSWorld &ecs, entt::entity &selected, Framebu
         );
         const bool imageHovered = ImGui::IsItemHovered();
 
+        RenderToolShelf();
+
         if (selected != entt::null && ecs.IsValid(selected) && ecs.HasComponent<c_Transform>(selected)) {
             ImGuizmo::SetOrthographic(false);
             ImGuizmo::SetDrawlist();
@@ -57,10 +68,6 @@ void EditorViewportWindow::Render(ECSWorld &ecs, entt::entity &selected, Framebu
             glm::mat4 cameraView = orientation.GetViewMatrix(transform.position);
             glm::mat4 cameraProj = camera.GetProjectionMatrix(aspect);
 
-            if (isFocused || isHovered) {
-                ProcessInput();
-            }
-
             auto &tc = ecs.GetComponent<c_Transform>(selected);
             glm::mat4 trans = tc.GetModelMatrix();
 
@@ -68,11 +75,12 @@ void EditorViewportWindow::Render(ECSWorld &ecs, entt::entity &selected, Framebu
                 glm::value_ptr(cameraView),
                 glm::value_ptr(cameraProj),
                 static_cast<ImGuizmo::OPERATION>(m_GizmoOperation),
-                ImGuizmo::LOCAL,
+                static_cast<ImGuizmo::MODE>(m_GizmoMode),
                 glm::value_ptr(trans)
             );
 
             if (ImGuizmo::IsUsing()) {
+                m_manipulated = true;
                 UpdateTransformFromMatrix(tc, trans);
                 if (ecs.HasComponent<c_CameraOrientation>(selected)) {
                     auto &orient = ecs.GetComponent<c_CameraOrientation>(selected);
@@ -97,7 +105,7 @@ void EditorViewportWindow::Render(ECSWorld &ecs, entt::entity &selected, Framebu
 
         if (view != before) {
             SetFromViewMatrix(transform, orientation, view);
-            FocusOnEntity(ecs, selected, transform, orientation);
+            Focus(ecs, selected, *editorCamera);
         }
 
         if (imageHovered) {
@@ -113,6 +121,66 @@ void EditorViewportWindow::Render(ECSWorld &ecs, entt::entity &selected, Framebu
 
     ImGui::End();
     ImGui::PopStyleVar();
+}
+
+void EditorViewportWindow::RenderHeader() {
+    const float  height = ImGui::GetFrameHeight() + 6.0f;
+    const ImVec2 origin = ImGui::GetCursorScreenPos();
+    const float  width  = ImGui::GetContentRegionAvail().x;
+
+    ImGui::GetWindowDrawList()->AddRectFilled(origin, {origin.x + width, origin.y + height},
+                                              ImGui::GetColorU32(EditorStyle::Bg1));
+
+    ImGui::SetCursorScreenPos({origin.x + 6.0f, origin.y + 3.0f});
+
+    const bool  local   = m_GizmoMode == ImGuizmo::LOCAL;
+    const char *preview = local ? ICON_PX_BOX " Local" : ICON_PX_GLOBE " Global";
+
+    ImGui::SetNextItemWidth(120.0f);
+    if (ImGui::BeginCombo("##orientation", preview)) {
+        if (ImGui::Selectable(ICON_PX_GLOBE " Global", !local))
+            m_GizmoMode = ImGuizmo::WORLD;
+        if (ImGui::Selectable(ICON_PX_BOX " Local", local))
+            m_GizmoMode = ImGuizmo::LOCAL;
+        ImGui::EndCombo();
+    }
+    ImGui::SetItemTooltip("Transform orientation");
+
+    ImGui::SetCursorScreenPos({origin.x, origin.y + height});
+}
+
+void EditorViewportWindow::RenderToolShelf() {
+    struct Tool { const char *icon; const char *tooltip; int op; };
+
+    constexpr Tool tools[] = {
+        {ICON_PX_MOVE,   "Move (W)",   ImGuizmo::TRANSLATE},
+        {ICON_PX_RELOAD, "Rotate (E)", ImGuizmo::ROTATE},
+        {ICON_PX_SCALE,  "Scale (R)",  ImGuizmo::SCALE},
+    };
+
+    constexpr float button  = 34.0f;
+    constexpr float padding = 4.0f;
+    constexpr float margin  = 8.0f;
+
+    const float  spacing = ImGui::GetStyle().ItemSpacing.y;
+    const ImVec2 min     = {viewportPos.x + margin, viewportPos.y + margin};
+    const ImVec2 max     = {min.x + button + padding * 2.0f,
+                            min.y + button * std::size(tools) + spacing * (std::size(tools) - 1) + padding * 2.0f};
+
+    ImGui::GetWindowDrawList()->AddRectFilled(min, max, ImGui::GetColorU32(ImVec4(EditorStyle::Bg1.x, EditorStyle::Bg1.y, EditorStyle::Bg1.z, 0.9f)),
+                                              ImGui::GetStyle().FrameRounding);
+
+    ImVec2 cursor = {min.x + padding, min.y + padding};
+
+    for (const auto &[icon, tooltip, op] : tools) {
+        ImGui::SetCursorScreenPos(cursor);
+
+        if (EditorStyle::ToggleButton(icon, m_GizmoOperation == op, {button, button}))
+            m_GizmoOperation = op;
+        ImGui::SetItemTooltip("%s", tooltip);
+
+        cursor.y += button + spacing;
+    }
 }
 
 void EditorViewportWindow::UpdateTransformFromMatrix(c_Transform &tc, const glm::mat4 &matrix) {
@@ -133,25 +201,19 @@ void EditorViewportWindow::SetFromViewMatrix(c_Transform& t, c_CameraOrientation
     o.pitch = glm::clamp(glm::degrees(std::asin(forward.y)), -89.0f, 89.0f);
 }
 
-void EditorViewportWindow::FocusOnEntity(ECSWorld &ecs, entt::entity target, c_Transform &camTransform,
-        const c_CameraOrientation &orientation) {
+void EditorViewportWindow::Focus(ECSWorld &ecs, const entt::entity target, EditorCamera &editorCamera) {
     if (target == entt::null || !ecs.IsValid(target) || !ecs.HasComponent<c_Transform>(target))
         return;
 
-    auto& tc = ecs.GetComponent<c_Transform>(target);
+    const glm::mat4 world  = ecs.GetGlobalTransform(target);
+    const glm::vec3 center = glm::vec3(world[3]);
 
-    glm::vec3 center = glm::vec3(tc.GetModelMatrix()[3]);
+    const auto &tc     = ecs.GetComponent<c_Transform>(target);
+    const float radius = glm::max(tc.scale.x, glm::max(tc.scale.y, tc.scale.z));
 
-    float radius   = glm::max(tc.scale.x, glm::max(tc.scale.y, tc.scale.z));
-    float distance = glm::max(radius * 3.0f, 3.0f);
-
-    camTransform.position = center - orientation.GetFront() * distance;
-}
-
-void EditorViewportWindow::ProcessInput() {
-    if (ImGui::IsKeyPressed(ImGuiKey_R) && !ImGui::GetIO().WantTextInput) m_GizmoOperation = ImGuizmo::ROTATE;
-    if (ImGui::IsKeyPressed(ImGuiKey_S) && !ImGui::GetIO().WantTextInput) m_GizmoOperation = ImGuizmo::SCALE;
-    if (ImGui::IsKeyPressed(ImGuiKey_T) && !ImGui::GetIO().WantTextInput) m_GizmoOperation = ImGuizmo::TRANSLATE;
+    editorCamera.distance           = glm::max(radius * 3.0f, 3.0f);
+    editorCamera.pivot              = center;
+    editorCamera.transform.position = center - editorCamera.orientation.GetFront() * editorCamera.distance;
 }
 
 void EditorViewportWindow::HandlePicking(ECSWorld &ecs, entt::entity &selected, const glm::mat4 &view,
@@ -159,7 +221,9 @@ void EditorViewportWindow::HandlePicking(ECSWorld &ecs, entt::entity &selected, 
     if (!ImGui::IsMouseClicked(ImGuiMouseButton_Left))
         return;
 
-    // clicks that belong to the gizmos must not change the selection
+    // clicks on the tool shelf or the gizmos must not change the selection
+    if (ImGui::IsAnyItemHovered())
+        return;
     if (ImGuizmo::IsUsingAny() || ImGuizmo::IsViewManipulateHovered())
         return;
     if (selected != entt::null && ImGuizmo::IsOver())
