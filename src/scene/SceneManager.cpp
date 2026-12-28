@@ -10,6 +10,9 @@
 SceneManager::SceneManager(ECSWorld *ecs) : m_ecs(ecs) {
     RegisterSceneCommands();
     RegisterDebugEvents();
+
+    m_IsPlayMode = false;
+    m_IsDebugPaused = false;
 }
 
 SceneManager::~SceneManager() {

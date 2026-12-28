@@ -31,7 +31,8 @@ EditorSettings EditorSettings::Load() {
         return settings;
     }
 
-    settings.lastScene = json.value("lastScene", "");
+    settings.lastScene     = json.value("lastScene", "");
+    settings.multiViewport = json.value("multiViewport", false);
 
     return settings;
 }
@@ -44,7 +45,8 @@ void EditorSettings::Save() const {
     }
 
     const nlohmann::json json = {
-        {"lastScene", lastScene}
+        {"lastScene",     lastScene},
+        {"multiViewport", multiViewport}
     };
 
     file << json.dump(4);

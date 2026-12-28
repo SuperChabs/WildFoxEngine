@@ -19,6 +19,9 @@ bool EditorEngine::OnInitializeHeir() {
 
     CommandManager::ExecuteCommand("onDebugPauseToggle", {});
 
+    m_coreModule->GetWindow()->SetCursorMode(GLFW_CURSOR_NORMAL);
+    m_coreModule->GetInput()->ResetFirstMouse();
+
     return true;
 }
 

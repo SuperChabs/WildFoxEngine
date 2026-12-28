@@ -252,3 +252,14 @@ long time no see. im in 11th Grade now and it seems not so difficult as i expect
 
 ### v0.17
 - preparing to building game in engine
+
+### v0.18
+- add new UI
+- add game building
+- scripting fixes
+
+### v0.19
+##### 28.12.2026
+- add basic HUD
+- bug fixes
+- rewrite scripting registration

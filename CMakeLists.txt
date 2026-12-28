@@ -516,7 +516,12 @@ if(UNIX AND NOT APPLE)
 endif()
 
 add_dependencies(WildFoxEditor WildFoxGame)
-target_compile_definitions(WildFoxEditor PRIVATE GAME_RUNTIME_DIR="${WFE_GAME_RUNTIME_DIR}")
+# Portable: the package ships game_runtime/ next to the editor, resolved from the project root
+if(WFE_PORTABLE)
+    target_compile_definitions(WildFoxEditor PRIVATE GAME_RUNTIME_DIR="game_runtime")
+else()
+    target_compile_definitions(WildFoxEditor PRIVATE GAME_RUNTIME_DIR="${WFE_GAME_RUNTIME_DIR}")
+endif()
 
 set(WFE_EXECUTABLES WildFoxEditor WildFoxGame)
 
@@ -595,27 +600,66 @@ if(WFE_ASSETS_NEED_COPY)
 endif()
 
 # ==============================================================================
+# Portable project skeleton: what the engine needs, none of the dev content
+# ==============================================================================
+#   assets/shaders, configs, textures  - full (materials.json refers to the textures)
+#   assets/objects/shapes              - primitives for Create / prefabs
+#   assets/scripts/core, templates     - base.as include and the new-script template
+#   assets/sounds, levels              - empty, ready for the user's project
+# Extra arguments (e.g. COMPONENT wfe) are passed to every install() call.
+function(wfe_install_project_skeleton)
+    set(src "${CMAKE_SOURCE_DIR}/assets")
+
+    install(DIRECTORY "${src}/shaders" "${src}/configs" "${src}/textures"
+            DESTINATION assets ${ARGN})
+    install(DIRECTORY "${src}/objects/shapes"
+            DESTINATION assets/objects ${ARGN})
+    install(DIRECTORY "${src}/scripts/core" "${src}/scripts/templates"
+            DESTINATION assets/scripts ${ARGN})
+    install(DIRECTORY "${CMAKE_SOURCE_DIR}/editor_resources"
+            DESTINATION . ${ARGN})
+    install(FILES "${CMAKE_SOURCE_DIR}/docs/GETTING_STARTED.md"
+            DESTINATION . ${ARGN})
+
+    install(CODE "
+        foreach(dir assets/sounds levels)
+            file(MAKE_DIRECTORY \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/\${dir}\")
+        endforeach()
+    " ${ARGN})
+endfunction()
+
+# ==============================================================================
 # Install / package: Linux portable release
 # ==============================================================================
 if(WFE_PORTABLE AND UNIX AND NOT APPLE)
-    if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    # clang links the system libstdc++ too, so it needs the same treatment as gcc:
+    # otherwise the exe refuses to start on a distro with an older libstdc++
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
         foreach(exe ${WFE_EXECUTABLES})
             target_link_options(${exe} PRIVATE -static-libstdc++ -static-libgcc)
         endforeach()
     endif()
 
-    set_target_properties(${WFE_EXECUTABLES} PROPERTIES
+    # old-style RPATH (not RUNPATH): only RPATH also applies to the libraries' own
+    # dependencies (libsndfile -> libogg, libFLAC, ...), so they come from lib/ too
+    set_target_properties(WildFoxEditor PROPERTIES
             INSTALL_RPATH "$ORIGIN/lib"
     )
+    target_link_options(WildFoxEditor PRIVATE "LINKER:--disable-new-dtags")
 
-    install(TARGETS ${WFE_EXECUTABLES}
+    # Package layout:
+    #   WildFoxEditor, lib/, editor_resources/, assets/ + levels/ (see wfe_install_project_skeleton)
+    #   game_runtime/  - WildFoxGame + its libs, copied by the editor's Build into MyGame/bin
+    install(TARGETS WildFoxEditor
             RUNTIME_DEPENDENCY_SET wfe_runtime_deps
-            RUNTIME DESTINATION .
+            RUNTIME DESTINATION . COMPONENT wfe
     )
-    install(DIRECTORY ${CMAKE_SOURCE_DIR}/assets DESTINATION .)
+    wfe_install_project_skeleton(COMPONENT wfe)
+    install(DIRECTORY ${WFE_GAME_RUNTIME_DIR}/ DESTINATION game_runtime USE_SOURCE_PERMISSIONS COMPONENT wfe)
 
     install(RUNTIME_DEPENDENCY_SET wfe_runtime_deps
             DESTINATION lib
+            COMPONENT wfe
             PRE_EXCLUDE_REGEXES
             [=[ld-linux]=] [=[libc\.so]=] [=[libm\.so]=] [=[libdl\.so]=]
             [=[libpthread\.so]=] [=[librt\.so]=] [=[libresolv\.so]=]
@@ -628,6 +672,14 @@ if(WFE_PORTABLE AND UNIX AND NOT APPLE)
     set(CPACK_GENERATOR "TGZ")
     set(CPACK_PACKAGE_NAME "WildFoxEngine")
     set(CPACK_PACKAGE_FILE_NAME "WildFoxEngine-linux")
+
+    # only our files: FetchContent dependencies (angelscript, ...) bring their own
+    # install rules (headers, static libs, cmake configs) that a player does not need
+    set(CPACK_ARCHIVE_COMPONENT_INSTALL ON)
+    set(CPACK_COMPONENTS_ALL wfe)
+    set(CPACK_COMPONENTS_GROUPING ALL_COMPONENTS_IN_ONE)
+    set(CPACK_ARCHIVE_FILE_NAME "WildFoxEngine-linux")
+    set(CPACK_COMPONENT_INCLUDE_TOPLEVEL_DIRECTORY ON)
     include(CPack)
 endif()
 
@@ -651,7 +703,7 @@ if(WFE_PORTABLE AND WIN32)
             RUNTIME_DEPENDENCY_SET wfe_runtime_deps
             RUNTIME DESTINATION .
     )
-    install(DIRECTORY ${CMAKE_SOURCE_DIR}/assets DESTINATION .)
+    wfe_install_project_skeleton()
 
     install(RUNTIME_DEPENDENCY_SET wfe_runtime_deps
             DESTINATION .

@@ -10,6 +10,7 @@
 #include "ECS/components/Light.h"
 #include "ECS/components/Physics.h"
 #include "ECS/components/Rendering.h"
+#include "ECS/components/UI.h"
 #include "rendering/core/UniformBufferObject.h"
 
 struct ShadowOutputs {
@@ -93,6 +94,7 @@ struct FrameContext {
     std::vector<ColliderData> *colliderDatas     = nullptr;
     std::vector<DrawGroup>    *drawGroups        = nullptr;
     std::vector<DrawGroup>    *transparentGroups = nullptr;
+    std::vector<c_UIRect>     *uiRectGroup       = nullptr;
 
     ShadowOutputs shadows;
 

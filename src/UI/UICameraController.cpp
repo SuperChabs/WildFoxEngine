@@ -27,7 +27,6 @@ void UICameraController::Update(const bool viewportHovered) {
     }
 
     const glm::vec2 delta = m_input->GetMouseDelta();
-    m_input->ResetMouseDelta();
 
     switch (m_operation) {
         case CameraOperation::ORBIT: Orbit(delta); break;
@@ -73,9 +72,6 @@ void UICameraController::ProcessScroll() const {
 }
 
 void UICameraController::BeginOperation() const {
-    // skip the delta accumulated before the operation started, otherwise the camera "jumps"
-    m_input->ResetMouseDelta();
-
     // the view cube / entity focus move the camera directly, so re-derive the pivot from it
     SyncPivot();
 }

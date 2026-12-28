@@ -6,6 +6,8 @@
 #include "core/logging/Logger.h"
 #include "UI/EditorCamera.h"
 #include "UI/EditorPicking.h"
+#include "ECS/components/Rendering.h"
+#include "ECS/components/UI.h"
 
 void EditorViewportWindow::Render(ECSWorld &ecs, entt::entity &selected, Framebuffer *framebuffer,
                                   EditorCamera *editorCamera) {
@@ -57,9 +59,12 @@ void EditorViewportWindow::Render(ECSWorld &ecs, entt::entity &selected, Framebu
         );
         const bool imageHovered = ImGui::IsItemHovered();
 
+        const bool uiGizmoBusy = RenderUIRectGizmo(ecs, selected);
+
         RenderToolShelf();
 
-        if (selected != entt::null && ecs.IsValid(selected) && ecs.HasComponent<c_Transform>(selected)) {
+        if (selected != entt::null && ecs.IsValid(selected) && ecs.HasComponent<c_Transform>(selected) &&
+            !ecs.HasComponent<c_UIRect>(selected)) {
             ImGuizmo::SetOrthographic(false);
             ImGuizmo::SetDrawlist();
             ImGuizmo::SetRect(viewportPos.x, viewportPos.y, viewportSize.x, viewportSize.y);
@@ -108,11 +113,14 @@ void EditorViewportWindow::Render(ECSWorld &ecs, entt::entity &selected, Framebu
             Focus(ecs, selected, *editorCamera);
         }
 
-        if (imageHovered) {
+        if (imageHovered && !uiGizmoBusy) {
             const ImVec2 cubeMin(viewportPos.x + viewportSize.x - gizmoSize, viewportPos.y);
             const ImVec2 cubeMax(cubeMin.x + gizmoSize, cubeMin.y + gizmoSize);
-            HandlePicking(ecs, selected, before, camera.GetProjectionMatrix(size.x / size.y), camera.farPlane,
-                          cubeMin, cubeMax);
+            // HUD lies on top of the scene, so it wins the click
+            const bool pickedUI = !ImGui::IsMouseHoveringRect(cubeMin, cubeMax) && PickUIRect(ecs, selected);
+            if (!pickedUI)
+                HandlePicking(ecs, selected, before, camera.GetProjectionMatrix(size.x / size.y), camera.farPlane,
+                              cubeMin, cubeMax);
         }
 
     } else {
@@ -235,4 +243,118 @@ void EditorViewportWindow::HandlePicking(ECSWorld &ecs, entt::entity &selected, 
     const RayCastHit hit = EditorPicking::Pick(ecs, ray, farPlane);
 
     selected = hit.entity != entt::null ? EditorPicking::ResolveSelectable(ecs, hit.entity) : entt::null;
+}
+
+// ---------------------------------------------------------------------------
+// UI rect gizmo: c_UIRect lives in 0..1 of the viewport, top-left corner, y down
+// ---------------------------------------------------------------------------
+
+ImVec2 EditorViewportWindow::UIToScreen(const glm::vec2 &p) const {
+    return {viewportPos.x + p.x * viewportSize.x, viewportPos.y + p.y * viewportSize.y};
+}
+
+bool EditorViewportWindow::RenderUIRectGizmo(ECSWorld &ecs, const entt::entity selected) {
+    if (selected == entt::null || !ecs.IsValid(selected) || !ecs.HasComponent<c_UIRect>(selected)) {
+        m_uiDragAxis = UIAxis::None;
+        return false;
+    }
+
+    constexpr float length   = 70.0f;
+    constexpr float head     = 10.0f;
+    constexpr float grab     = 7.0f;
+    constexpr float handle   = 6.0f;
+
+    auto &rect = ecs.GetComponent<c_UIRect>(selected);
+    auto *dl   = ImGui::GetWindowDrawList();
+
+    const ImVec2 min    = UIToScreen(rect.position);
+    const ImVec2 max    = UIToScreen(rect.position + rect.size);
+    const ImVec2 origin = {(min.x + max.x) * 0.5f, (min.y + max.y) * 0.5f};
+    const ImVec2 xEnd   = {origin.x + length, origin.y};
+    const ImVec2 yEnd   = {origin.x, origin.y + length};
+    const ImVec2 mouse  = ImGui::GetMousePos();
+
+    dl->AddRect(min, max, IM_COL32(255, 170, 40, 255), 0.0f, 0, 1.5f);
+
+    if (m_GizmoOperation == ImGuizmo::ROTATE)
+        return false;
+
+    UIAxis hovered = UIAxis::None;
+    if (isHovered && m_uiDragAxis == UIAxis::None) {
+        if (std::abs(mouse.x - origin.x) <= handle + 2.0f && std::abs(mouse.y - origin.y) <= handle + 2.0f)
+            hovered = UIAxis::Both;
+        else if (mouse.x >= origin.x && mouse.x <= xEnd.x + head && std::abs(mouse.y - origin.y) <= grab)
+            hovered = UIAxis::X;
+        else if (mouse.y >= origin.y && mouse.y <= yEnd.y + head && std::abs(mouse.x - origin.x) <= grab)
+            hovered = UIAxis::Y;
+    }
+
+    if (hovered != UIAxis::None && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+        m_uiDragAxis = hovered;
+
+    if (m_uiDragAxis != UIAxis::None) {
+        if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+            m_uiDragAxis = UIAxis::None;
+        } else {
+            const ImVec2 d = ImGui::GetIO().MouseDelta;
+            glm::vec2 delta = {d.x / viewportSize.x, d.y / viewportSize.y};
+            if (m_uiDragAxis == UIAxis::X) delta.y = 0.0f;
+            if (m_uiDragAxis == UIAxis::Y) delta.x = 0.0f;
+
+            if (m_GizmoOperation == ImGuizmo::SCALE)
+                rect.size = glm::max(rect.size + delta, glm::vec2(0.001f));
+            else
+                rect.position += delta;
+
+            m_manipulated = true;
+        }
+    }
+
+    const UIAxis active = m_uiDragAxis != UIAxis::None ? m_uiDragAxis : hovered;
+    const auto   color  = [&](const UIAxis axis, const ImU32 base) {
+        return active == axis ? IM_COL32(255, 230, 60, 255) : base;
+    };
+
+    const ImU32 xColor = color(UIAxis::X, IM_COL32(230, 70, 70, 255));
+    const ImU32 yColor = color(UIAxis::Y, IM_COL32(90, 200, 90, 255));
+    const bool  scale  = m_GizmoOperation == ImGuizmo::SCALE;
+
+    dl->AddLine(origin, xEnd, xColor, 2.5f);
+    dl->AddLine(origin, yEnd, yColor, 2.5f);
+
+    if (scale) {
+        dl->AddRectFilled({xEnd.x - head * 0.5f, xEnd.y - head * 0.5f}, {xEnd.x + head * 0.5f, xEnd.y + head * 0.5f}, xColor);
+        dl->AddRectFilled({yEnd.x - head * 0.5f, yEnd.y - head * 0.5f}, {yEnd.x + head * 0.5f, yEnd.y + head * 0.5f}, yColor);
+    } else {
+        dl->AddTriangleFilled({xEnd.x + head, xEnd.y}, {xEnd.x, xEnd.y - head * 0.6f}, {xEnd.x, xEnd.y + head * 0.6f}, xColor);
+        dl->AddTriangleFilled({yEnd.x, yEnd.y + head}, {yEnd.x + head * 0.6f, yEnd.y}, {yEnd.x - head * 0.6f, yEnd.y}, yColor);
+    }
+
+    dl->AddRectFilled({origin.x - handle, origin.y - handle}, {origin.x + handle, origin.y + handle},
+                      color(UIAxis::Both, IM_COL32(220, 220, 220, 255)));
+
+    return hovered != UIAxis::None || m_uiDragAxis != UIAxis::None;
+}
+
+bool EditorViewportWindow::PickUIRect(ECSWorld &ecs, entt::entity &selected) const {
+    if (!ImGui::IsMouseClicked(ImGuiMouseButton_Left) || ImGui::IsAnyItemHovered())
+        return false;
+
+    const ImVec2 mouse = ImGui::GetMousePos();
+    entt::entity hit   = entt::null;
+
+    ecs.Each<c_UIRect, c_Visibility>([&](const entt::entity e, const c_UIRect &r, const c_Visibility &v) {
+        if (!v.isActive || !v.visible) return;
+
+        const ImVec2 min = UIToScreen(r.position);
+        const ImVec2 max = UIToScreen(r.position + r.size);
+
+        if (mouse.x >= min.x && mouse.x <= max.x && mouse.y >= min.y && mouse.y <= max.y)
+            hit = e;
+    });
+
+    if (hit == entt::null) return false;
+
+    selected = hit;
+    return true;
 }

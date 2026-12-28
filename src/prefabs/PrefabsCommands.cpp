@@ -45,7 +45,8 @@ void PrefabsCommands::RegisterPrefabsCommands(ECSModule *ecsModule, ResourceModu
                     .m_linearVelocity = glm::vec3(0.0f),
                     .m_angularVelocity = glm::vec3(0.0f),
                     .m_forceAccum = glm::vec3(0.0f),
-                    .m_torqueAccum = glm::vec3(0.0f)
+                    .m_torqueAccum = glm::vec3(0.0f),
+                    .m_lockRotation = false
                 });
             };
 

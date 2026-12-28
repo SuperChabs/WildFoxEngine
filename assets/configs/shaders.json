@@ -35,6 +35,11 @@
             "name": "post_dither",
             "vertex": "vertex/fullscreen.vsh",
             "fragment": "fragment/post_dither.fsh"
+        },
+        {
+          "name": "hud",
+          "vertex": "vertex/hud.vsh",
+          "fragment": "fragment/hud.fsh"
         }
     ]
 }

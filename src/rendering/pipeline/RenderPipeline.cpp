@@ -41,6 +41,7 @@ void RenderPipeline::Execute(const GpuCamera &camera, int width, int height, Ren
     m_drawGroups.clear();
     m_transparentDatas.clear();
     m_transparentGroups.clear();
+    m_uiRectDatas.clear();
 
     // -------------------------
     // Get data from all objects
@@ -189,6 +190,23 @@ void RenderPipeline::Execute(const GpuCamera &camera, int width, int height, Ren
             m_colliderDatas.push_back(data);
         });
 
+    // ---------------------------
+    // Get data from all UIRect
+    // ---------------------------
+    m_world->Each<c_UIRect, c_Visibility>(
+        [&] (const entt::entity, const c_UIRect &ui, const c_Visibility &vis) {
+            if (!vis.visible || !vis.isActive) return;
+
+            const c_UIRect data{
+                .color = ui.color,
+                .position = ui.position,
+                .size = ui.size
+            };
+
+            m_uiRectDatas.push_back(data);
+        }
+    );
+
     // -----------------------
     // Fill the frames context
     // -----------------------
@@ -202,6 +220,7 @@ void RenderPipeline::Execute(const GpuCamera &camera, int width, int height, Ren
         .colliderDatas     = &m_colliderDatas,
         .drawGroups        = &m_drawGroups,
         .transparentGroups = &m_transparentGroups,
+        .uiRectGroup       = &m_uiRectDatas,
 
         .view         = camera.view,
         .projection   = camera.projection,

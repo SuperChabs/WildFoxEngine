@@ -12,5 +12,4 @@ private:
     static void RenderVelocity(c_RigidBody &rb);
     static void RenderAngularVelocity(c_RigidBody &rb);
     static void RenderInertia(c_RigidBody &rb);
-    static void RenderAccumulators(c_RigidBody &rb);
 };

@@ -57,4 +57,6 @@ struct c_RigidBody {
     glm::vec3 m_angularVelocity = glm::vec3(0.0f);
     glm::vec3 m_forceAccum = glm::vec3(0.0f);
     glm::vec3 m_torqueAccum = glm::vec3(0.0f);
+
+    bool m_lockRotation = false;
 };

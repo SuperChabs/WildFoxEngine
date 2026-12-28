@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "ECS/World.h"
+#include "ECS/components/UI.h"
 #include "rendering/GpuData.h"
 #include "rendering/PassContext.h"
 #include "rendering/core/Framebuffer.h"
@@ -27,6 +28,7 @@ class RenderPipeline {
     std::vector<IconData>        m_iconDatas{};
     std::vector<ColliderData>    m_colliderDatas{};
     std::vector<GpuInstanceData> m_instanceDatas{};
+    std::vector<c_UIRect>          m_uiRectDatas{};
 
     std::vector<DrawGroup> m_drawGroups{};
     std::vector<DrawGroup> m_transparentGroups{};

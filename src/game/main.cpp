@@ -3,6 +3,8 @@
 #include "core/FilePath.h"
 #include "core/logging/Logger.h"
 
+#include <cstdio>
+
 namespace fs = std::filesystem;
 
 int main() {
@@ -23,7 +25,18 @@ int main() {
 #error "FilePath root: not implemented for Okoshki"
 #endif
 
-    FilePath::SetRoot(root / "../../data");
+    const fs::path dataRoot = (root / "../../data").lexically_normal();
+    FilePath::SetRoot(dataRoot);
+
+    // the most common mistake: running the runtime template (game_runtime/) instead of a built game
+    if (!fs::exists(dataRoot / "assets")) {
+        std::fprintf(stderr,
+            "WildFox Game: game data not found in\n  %s\n"
+            "This executable is meant to be run from a built game (MyGame/bin/WildFoxGame).\n"
+            "Build one from the editor: File > Build Game (Ctrl+B).\n",
+            dataRoot.string().c_str());
+        return 1;
+    }
 
     Engine e(1640, 800, title);
 

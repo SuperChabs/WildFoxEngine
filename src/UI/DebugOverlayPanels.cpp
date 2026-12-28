@@ -11,6 +11,7 @@
 #include "ECS/components/Physics.h"
 #include "ECS/components/Rendering.h"
 #include "ECS/components/Script.h"
+#include "ECS/components/UI.h"
 #include "UI/style/EditorStyle.h"
 
 namespace {
@@ -316,6 +317,8 @@ void DebugOverlay::RenderInspectorTab() {
         RigidBodyPanel::Render(ecs, m_selected);
     if (ecs->HasComponent<c_Collider>(m_selected))
         colliderPanel.Render(ecs, m_selected);
+    if (ecs->HasComponent<c_UIRect>(m_selected))
+        UIRectPanel::Render(ecs, m_selected);
 
     ImGui::Spacing();
     ImGui::Separator();
@@ -363,6 +366,11 @@ void DebugOverlay::RenderAddComponentPopup() {
             sphere.m_radius = 0.5f;
             collider.shape  = sphere;
             ecs->AddComponent<c_Collider>(e, std::move(collider));
+        }},
+        {"UI Rect", ecs->HasComponent<c_UIRect>(e), [&] {
+            ecs->AddComponent<c_UIRect>(e);
+            if (!ecs->HasComponent<c_Visibility>(e))
+                ecs->AddComponent<c_Visibility>(e);
         }},
     };
 

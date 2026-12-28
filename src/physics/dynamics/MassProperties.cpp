@@ -50,8 +50,12 @@ glm::mat3 MassProperties::GetInverseInertiaTensorWorldSpace(const BodyInfo &info
     const auto &invMass = info.rigidBody->m_invMass;
     const auto &rotation = info.transform->rotation;
 
-    glm::mat3 invInertiaTensor = glm::inverse(inertia) * invMass;
-    const glm::mat3 rot = glm::mat3_cast(rotation);
-    invInertiaTensor = rot * invInertiaTensor * glm::transpose(rot);
-    return invInertiaTensor;
+    if (!info.rigidBody->m_lockRotation) {
+        glm::mat3 invInertiaTensor = glm::inverse(inertia) * invMass;
+        const glm::mat3 rot = glm::mat3_cast(rotation);
+        invInertiaTensor = rot * invInertiaTensor * glm::transpose(rot);
+        return invInertiaTensor;
+    }
+
+    return {0.0f};
 }

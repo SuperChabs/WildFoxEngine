@@ -44,6 +44,9 @@ void Application::Run() {
         }
 
         OnUpdate(deltaTime);
+
+        m_coreModule->GetInput()->ResetMouseDelta();
+
         OnRender();
 
         m_coreModule->GetWindow()->SwapBuffers();

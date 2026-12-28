@@ -10,6 +10,7 @@
 #include "ECS/components/Physics.h"
 #include "ECS/components/Rendering.h"
 #include "ECS/components/Transform.h"
+#include "ECS/components/UI.h"
 #include "core/CommandManager.h"
 #include "core/logging/Logger.h"
 
@@ -140,6 +141,17 @@ void EditorCommandHandler::RegisterObjectCommands() const {
 
         Logger::Log(LogLevel::INFO, "New camera created and assigned as main if needed");
     });
+
+    CommandManager::RegisterCommand("onCreateUIRect",
+        [this](const CommandArgs &args) {
+            auto *world = m_ecsModule->GetECS();
+
+            const auto newRect = world->CreateEntity("UI Rect");
+
+            world->AddComponent<c_Visibility>(newRect, true);
+            world->AddComponent<c_UIRect>(newRect);
+        }
+    );
 }
 
 void EditorCommandHandler::RegisterLightCommands() const {

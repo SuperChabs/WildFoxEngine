@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/logging/Logger.h"
+
 #ifndef AS_CHECK
 #define AS_CHECK(r, msg)                                                         \
     do {                                                                         \

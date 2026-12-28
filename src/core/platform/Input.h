@@ -178,6 +178,10 @@ public:
         return glfwGetMouseButton(window, static_cast<int>(button)) == GLFW_PRESS;
     }
 
+    void ResetFirstMouse() {
+        firstMouse = true;
+    }
+
     static double GetScrollOffset() { return scrollOffsetY; }
 
     static void ResetScrollOffset() {

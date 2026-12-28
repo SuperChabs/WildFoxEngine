@@ -12,6 +12,12 @@
 struct EditorSettings {
     std::string lastScene;
 
+    // ImGui multi-viewports: popups and undocked panels become separate OS windows.
+    // Off by default: tiling WMs (Hyprland, i3, ...) and Wayland move or refocus those
+    // windows, so popups (color picker, Add Component) close as soon as the mouse moves.
+    // Read once at startup.
+    bool multiViewport = false;
+
     static EditorSettings Load();
     void Save() const;
 };

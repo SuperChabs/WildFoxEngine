@@ -13,9 +13,12 @@
 struct EditorCamera;
 
 class EditorViewportWindow : public IViewportWindow {
-    int  m_GizmoOperation = ImGuizmo::TRANSLATE;
-    int  m_GizmoMode      = ImGuizmo::LOCAL;
-    bool m_manipulated    = false;
+    enum class UIAxis { None, X, Y, Both };
+
+    int    m_GizmoOperation = ImGuizmo::TRANSLATE;
+    int    m_GizmoMode      = ImGuizmo::LOCAL;
+    bool   m_manipulated    = false;
+    UIAxis m_uiDragAxis     = UIAxis::None;
 
 public:
     static constexpr auto WindowName = ICON_PX_BOX "  Scene###Scene";
@@ -37,6 +40,10 @@ public:
 private:
     void RenderHeader();
     void RenderToolShelf();
+
+    [[nodiscard]] ImVec2 UIToScreen(const glm::vec2 &p) const;
+    bool RenderUIRectGizmo(ECSWorld &ecs, entt::entity selected);
+    bool PickUIRect(ECSWorld &ecs, entt::entity &selected) const;
 
     static void UpdateTransformFromMatrix(c_Transform &tc, const glm::mat4 &matrix);
     static void SetFromViewMatrix(c_Transform& t, c_CameraOrientation& o, const glm::mat4& view);

@@ -10,6 +10,7 @@
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 
+class CoreModule;
 class ECSWorld;
 class MaterialManager;
 class SceneSerializer;
@@ -24,5 +25,6 @@ struct EditorContext {
     SceneManager    *sceneManager    = nullptr;
     PhysicsModule   *physicsModule   = nullptr;
     EditorCamera    *editorCamera    = nullptr;
+    CoreModule      *coreModule      = nullptr;
     GLFWwindow      *window          = nullptr;
 };

@@ -4,12 +4,13 @@
 
 #include <imgui_internal.h>
 
-#include "Toastr.h"
 #include "ECS/components/Metadata.h"
 #include "ECS/components/Transform.h"
+#include "Toastr.h"
 #include "UI/EditorCamera.h"
 #include "UI/EditorPicking.h"
 #include "UI/style/EditorStyle.h"
+#include "core/CoreModule.h"
 #include "core/logging/Logger.h"
 #include "physics/PhysicsModule.h"
 #include "resource/material/MaterialManager.h"
@@ -373,6 +374,12 @@ void DebugOverlay::RenderCreateMenuItems(const entt::entity parent) {
     if (ImGui::MenuItem(ICON_PX_SQUARE_DASHED_CURSOR "  Hitbox"))
         CreateAndSelect([] { Execute("onCreateBoxHitbox"); });
 
+    if (ImGui::BeginMenu(ICON_PX_LAYOUT_SHARP "  UI")) {
+        if (ImGui::MenuItem("Rect"))
+            CreateAndSelect([] { Execute("onCreateUIRect"); });
+        ImGui::EndMenu();
+    }
+
     ImGui::Separator();
 
     if (ImGui::MenuItem(ICON_PX_FOLDER "  Model from File..."))
@@ -607,6 +614,9 @@ void DebugOverlay::Stop() {
 
     if (m_ctx.physicsModule)
         m_ctx.physicsModule->SetPaused(false);
+
+    m_ctx.coreModule->GetWindow()->SetCursorMode(GLFW_CURSOR_NORMAL);
+    m_ctx.coreModule->GetInput()->ResetFirstMouse();
 }
 
 void DebugOverlay::TogglePause() {

@@ -71,6 +71,7 @@ void UIModule::Update(float /*deltaTime*/) {
         .sceneManager    = mm->GetModule<SceneModule>()->GetSceneManager(),
         .physicsModule   = physicsModule,
         .editorCamera    = m_editorCamera.get(),
+        .coreModule      = mm->GetModule<CoreModule>(),
         .window          = window
     };
 

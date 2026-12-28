@@ -37,15 +37,15 @@ void ForwardPipeline::Initialize() {
     AddPass(std::move(transparentPass));
     Logger::Log(LogLevel::DEBUG, "TransparentPass created");
 
-    // --- UIPass ---
-    auto uiPass = std::make_unique<UIPass>(m_shaderManager);
-    AddPass(std::move(uiPass));
-    Logger::Log(LogLevel::DEBUG, "UIPass created");
-
     // --- PostPass ---
     auto postPass = std::make_unique<PostPass>(m_shaderManager);
     AddPass(std::move(postPass));
     Logger::Log(LogLevel::DEBUG, "PostPass created");
+
+    // --- UIPass ---
+    auto uiPass = std::make_unique<UIPass>(m_shaderManager);
+    AddPass(std::move(uiPass));
+    Logger::Log(LogLevel::DEBUG, "UIPass created");
 
     // --- DebugPass ---
     auto debugPass = std::make_unique<DebugPass>(m_textureManager, m_shaderManager);

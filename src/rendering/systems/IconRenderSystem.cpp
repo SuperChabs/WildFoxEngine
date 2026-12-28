@@ -2,7 +2,6 @@
 
 #include <glm/gtc/matrix_transform.hpp>
 #include "ECS/components/Icon.h"
-#include "ECS/components/Rendering.h"
 #include "ECS/components/Transform.h"
 #include "core/logging/Logger.h"
 #include "rendering/core/RenderStates.h"
@@ -32,8 +31,7 @@ void IconRenderSystem::SetupQuad() {
     m_quadVAO->Unbind();
 }
 
-IconRenderSystem::IconRenderSystem(TextureManager *tm)
-    : m_textureManager(tm) {
+IconRenderSystem::IconRenderSystem(TextureManager *tm) : m_textureManager(tm) {
     SetupQuad();
 }
 
@@ -52,7 +50,7 @@ void IconRenderSystem::Update(FrameContext &ctx, ShaderManager &shaderManager, S
             icon.textureID = m_textureManager->LoadTexture(icon.iconTexturePath);
             if (icon.textureID == 0) {
                 Logger::Log(LogLevel::WARNING, "Failed to load icon texture: " + icon.iconTexturePath);
-                return;
+                continue;
             }
         }
 

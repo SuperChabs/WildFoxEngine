@@ -20,5 +20,5 @@ struct c_Script {
 
     bool loaded = false;
     bool failed = false;
-    bool active = true;
+    bool active = false;
 };

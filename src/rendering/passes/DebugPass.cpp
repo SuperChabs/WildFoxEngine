@@ -21,7 +21,10 @@ void DebugPass::Setup() {
 }
 
 void DebugPass::Execute(FrameContext &ctx) {
-    m_physicsDebugSystem->Update(ctx, *m_shaderManager, m_shaderPhysicsDebug);
+    if (!m_enabled) return;
+
+    BindTarget(ctx.targetFBO, ctx.width, ctx.height);
 
     m_iconRenderSystem->Update(ctx, *m_shaderManager, m_shaderIcon);
+    m_physicsDebugSystem->Update(ctx, *m_shaderManager, m_shaderPhysicsDebug);
 }

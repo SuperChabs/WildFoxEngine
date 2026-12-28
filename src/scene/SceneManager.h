@@ -11,14 +11,14 @@
 
 class SceneManager {
     ECSWorld *m_ecs;
-    bool m_IsPlayMode = false;
-    bool m_IsDebugPaused = false;
+    bool m_IsPlayMode;
+    bool m_IsDebugPaused;
 
     std::string m_currentScenePath;
     std::optional<std::string> m_requestedScene;
 
-    SubscriberID m_onPause{};
-    SubscriberID m_onResume{};
+    SubscriberID m_onPause;
+    SubscriberID m_onResume;
 
 public:
     explicit SceneManager(ECSWorld *ecs);

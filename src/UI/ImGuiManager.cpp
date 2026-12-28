@@ -1,6 +1,8 @@
 #include "ImGuiManager.h"
 
+#include "core/FilePath.h"
 #include "core/logging/Logger.h"
+#include "EditorSettings.h"
 #include <imgui.h>
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_opengl3.h>
@@ -29,9 +31,14 @@ bool ImGuiManager::Initialize(GLFWwindow *window) {
     ImGui::CreateContext();
     ImGuiIO &io = ImGui::GetIO();
 
+    // ImGui keeps only the pointer, so the string must outlive the context
+    static const std::string iniPath = FilePath::RelativeToAbsolute("imgui.ini").string();
+    io.IniFilename = iniPath.c_str();
+
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable; // Docking
-    io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable; // Multi-Viewport
+    if (EditorSettings::Load().multiViewport)
+        io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable; // Multi-Viewport
 
     EditorStyle::ApplyTheme();
     EditorStyle::LoadFonts();

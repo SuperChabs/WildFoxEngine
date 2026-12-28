@@ -14,7 +14,8 @@ json RigidBodySerializer::Serialize(ECSWorld *world, entt::entity entity) {
         {"velocity", {rb.m_linearVelocity.x, rb.m_linearVelocity.y, rb.m_linearVelocity.z}},
         {"angular_velocity", {rb.m_angularVelocity.x, rb.m_angularVelocity.y, rb.m_angularVelocity.z}},
         {"force_accum", {rb.m_forceAccum.x, rb.m_forceAccum.y, rb.m_forceAccum.z}},
-        {"torque_accum", {rb.m_torqueAccum.x, rb.m_torqueAccum.y, rb.m_torqueAccum.z}}
+        {"torque_accum", {rb.m_torqueAccum.x, rb.m_torqueAccum.y, rb.m_torqueAccum.z}},
+        {"lock_Rotation", rb.m_lockRotation}
     };
 }
 
@@ -29,7 +30,8 @@ entt::entity RigidBodySerializer::Deserialize(DeserializeContext &dcx, entt::ent
         .m_linearVelocity = Vec3FromJson(data.value("velocity", json::array({0.0f, 0.0f, 0.0f}))),
         .m_angularVelocity = Vec3FromJson(data.value("angular_velocity", json::array({0.0f, 0.0f, 0.0f}))),
         .m_forceAccum = Vec3FromJson(data.value("force_accum", json::array({0.0f, 0.0f, 0.0f}))),
-        .m_torqueAccum = Vec3FromJson(data.value("torque_accum", json::array({0.0f, 0.0f, 0.0f})))
+        .m_torqueAccum = Vec3FromJson(data.value("torque_accum", json::array({0.0f, 0.0f, 0.0f}))),
+        .m_lockRotation = data.value("lock_Rotation", false)
     };
 
     dcx.world->AddComponent<c_RigidBody>(entity, rb);

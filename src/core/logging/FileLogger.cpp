@@ -15,8 +15,10 @@ FileLogger::FileLogger() {
 
     m_folderName = fullPath;
 
-    if (!fs::exists(m_folderName))
-        fs::create_directory(m_folderName);
+    // create_directories: the parent (e.g. a game's data/) may not exist yet either;
+    // error_code instead of throwing, a missing log folder must not stop the app
+    std::error_code ec;
+    fs::create_directories(m_folderName, ec);
 }
 
 FileLogger::~FileLogger() {

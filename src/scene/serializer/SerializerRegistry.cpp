@@ -1,6 +1,7 @@
 #include "SerializerRegistry.h"
 
 #include "components/JointSerializer.h"
+#include "components/UISerializer.h"
 #include "core/logging/Logger.h"
 
 SerializerRegistry::SerializerRegistry() {
@@ -70,5 +71,6 @@ void SerializerRegistry::RegisterDefaultSerializers() {
     RegisterSerializer<RigidBodySerializer>("rigidBody");
     RegisterSerializer<ColliderSerializer>("collider");
     RegisterSerializer<JointSerializer>("joint");
+    RegisterSerializer<UISerializer>("ui");
     //RegisterSerializer<HierarchySerializer>("hierarchy");
 }
