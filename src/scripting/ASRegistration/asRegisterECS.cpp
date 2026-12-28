@@ -56,6 +56,10 @@ namespace {
         return GetComponentChecked<c_UIRect>(world, e, "GetUIRect", "UIRect");
     }
 
+    c_UITransform *GetUITransform(ECSWorld *world, const entt::entity e) {
+        return GetComponentChecked<c_UITransform>(world, e, "GetUITransform", "UITransform");
+    }
+
     bool IsValid(ECSWorld *world, const entt::entity e) {
         return world->IsValid(e);
     }
@@ -129,6 +133,14 @@ void asRegisterECS::Register(asIScriptEngine *engine, ECSWorld *world) {
         world
     );
     AS_CHECK(r, "GetUIRect");
+
+    r = engine->RegisterGlobalFunction(
+        "UITransform@ GetUITransform(uint64 e)",
+        asFUNCTIONPR(GetUITransform, (ECSWorld *, entt::entity), c_UITransform *),
+        asCALL_CDECL_OBJFIRST,
+        world
+    );
+    AS_CHECK(r, "GetUITransform");
 
     r = engine->RegisterGlobalFunction(
         "uint64 GetEntityByName(const string &in name)",

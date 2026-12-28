@@ -264,11 +264,11 @@ bool EditorViewportWindow::RenderUIRectGizmo(ECSWorld &ecs, const entt::entity s
     constexpr float grab     = 7.0f;
     constexpr float handle   = 6.0f;
 
-    auto &rect = ecs.GetComponent<c_UIRect>(selected);
-    auto *dl   = ImGui::GetWindowDrawList();
+    auto &uiTrans = ecs.GetComponent<c_UITransform>(selected);
+    auto *dl      = ImGui::GetWindowDrawList();
 
-    const ImVec2 min    = UIToScreen(rect.position);
-    const ImVec2 max    = UIToScreen(rect.position + rect.size);
+    const ImVec2 min    = UIToScreen(uiTrans.position);
+    const ImVec2 max    = UIToScreen(uiTrans.position + uiTrans.size);
     const ImVec2 origin = {(min.x + max.x) * 0.5f, (min.y + max.y) * 0.5f};
     const ImVec2 xEnd   = {origin.x + length, origin.y};
     const ImVec2 yEnd   = {origin.x, origin.y + length};
@@ -302,9 +302,9 @@ bool EditorViewportWindow::RenderUIRectGizmo(ECSWorld &ecs, const entt::entity s
             if (m_uiDragAxis == UIAxis::Y) delta.x = 0.0f;
 
             if (m_GizmoOperation == ImGuizmo::SCALE)
-                rect.size = glm::max(rect.size + delta, glm::vec2(0.001f));
+                uiTrans.size = glm::max(uiTrans.size + delta, glm::vec2(0.001f));
             else
-                rect.position += delta;
+                uiTrans.position += delta;
 
             m_manipulated = true;
         }
@@ -343,15 +343,17 @@ bool EditorViewportWindow::PickUIRect(ECSWorld &ecs, entt::entity &selected) con
     const ImVec2 mouse = ImGui::GetMousePos();
     entt::entity hit   = entt::null;
 
-    ecs.Each<c_UIRect, c_Visibility>([&](const entt::entity e, const c_UIRect &r, const c_Visibility &v) {
-        if (!v.isActive || !v.visible) return;
+    ecs.Each<c_UITransform, c_Visibility>(
+        [&](const entt::entity e, const c_UITransform &t, const c_Visibility &v) {
+            if (!v.isActive || !v.visible) return;
 
-        const ImVec2 min = UIToScreen(r.position);
-        const ImVec2 max = UIToScreen(r.position + r.size);
+            const ImVec2 min = UIToScreen(t.position);
+            const ImVec2 max = UIToScreen(t.position + t.size);
 
-        if (mouse.x >= min.x && mouse.x <= max.x && mouse.y >= min.y && mouse.y <= max.y)
-            hit = e;
-    });
+            if (mouse.x >= min.x && mouse.x <= max.x && mouse.y >= min.y && mouse.y <= max.y)
+                hit = e;
+        }
+    );
 
     if (hit == entt::null) return false;
 

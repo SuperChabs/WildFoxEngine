@@ -27,25 +27,36 @@ namespace {
 }
 
 json UISerializer::Serialize(ECSWorld *world, const entt::entity entity) {
-    if (!world->HasComponent<c_UIRect>(entity))
+    if (!world->HasComponent<c_UIRect>(entity) || !world->HasComponent<c_UITransform>(entity))
         return json::object();
 
-    const auto &[color, position, size] = world->GetComponent<c_UIRect>(entity);
+    const auto &[color] = world->GetComponent<c_UIRect>(entity);
+    const auto &transform = world->GetComponent<c_UITransform>(entity);
     return json{
         {"color", {color.x, color.y, color.z, color.w }},
-        {"position", {position.x, position.y}},
-        {"size", {size.x, size.y}}
+        {"position", {transform.position.x, transform.position.y}},
+        {"size", {transform.size.x, transform.size.y}},
+        {"anchor", {transform.anchor.x, transform.anchor.y}},
+        {"pivot", {transform.pivot.x, transform.pivot.y}},
+        {"keepAspect", transform.keepAspect}
     };
 }
 
 entt::entity UISerializer::Deserialize(DeserializeContext &dcx, const entt::entity entity, const json &data) {
-    c_UIRect ui{
+    c_UIRect rect{
         .color    = Vec4FromJson(data.value("color", json::array({0.0f, 0.0f, 0.0f, 1.0f}))),
-        .position = Vec2FromJson(data.value("position", json::array({0.5f, 0.5f}))),
-        .size     = Vec2FromJson(data.value("size", json::array({0.5f, 0.5f})))
     };
 
-    dcx.world->AddComponent<c_UIRect>(entity, ui);
+    c_UITransform transform{
+        .position   = Vec2FromJson(data.value("position", json::array({0.0f, 0.0f}))),
+        .size       = Vec2FromJson(data.value("size", json::array({0.5f, 0.5f}))),
+        .anchor     = Vec2FromJson(data.value("anchor", json::array({0.5f, 0.5f}))),
+        .pivot      = Vec2FromJson(data.value("pivot", json::array({0.0f, 0.0f}))),
+        .keepAspect = data.value("keepAspect", true)
+    };
+
+    dcx.world->AddComponent<c_UIRect>(entity, rect);
+    dcx.world->AddComponent<c_UITransform>(entity, transform);
 
     return entity;
 }

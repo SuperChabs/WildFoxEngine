@@ -13,6 +13,8 @@
 #include "ECS/components/Script.h"
 #include "ECS/components/UI.h"
 #include "UI/style/EditorStyle.h"
+#include "panels/componentPanels/UIRectPanel.h"
+#include "panels/componentPanels/uiTransformPanel.h"
 
 namespace {
     bool ContainsIgnoreCase(const std::string &text, const std::string &pattern) {
@@ -319,6 +321,8 @@ void DebugOverlay::RenderInspectorTab() {
         colliderPanel.Render(ecs, m_selected);
     if (ecs->HasComponent<c_UIRect>(m_selected))
         UIRectPanel::Render(ecs, m_selected);
+    if (ecs->HasComponent<c_UITransform>(m_selected))
+        uiTransformPanel::Render(ecs, m_selected);
 
     ImGui::Spacing();
     ImGui::Separator();
@@ -369,6 +373,11 @@ void DebugOverlay::RenderAddComponentPopup() {
         }},
         {"UI Rect", ecs->HasComponent<c_UIRect>(e), [&] {
             ecs->AddComponent<c_UIRect>(e);
+            if (!ecs->HasComponent<c_Visibility>(e))
+                ecs->AddComponent<c_Visibility>(e);
+        }},
+        {"UI Transform", ecs->HasComponent<c_UITransform>(e), [&] {
+            ecs->AddComponent<c_UITransform>(e);
             if (!ecs->HasComponent<c_Visibility>(e))
                 ecs->AddComponent<c_Visibility>(e);
         }},

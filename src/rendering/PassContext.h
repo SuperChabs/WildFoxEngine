@@ -81,6 +81,13 @@ struct DrawGroup {
     }
 };
 
+struct uiElementData {
+    glm::vec2 position{0.0f};
+    glm::vec2 size{0.5f};
+
+    c_UIRect      rect{};
+};
+
 struct RenderDebugSettings {
     bool enableWireframe          = false;
     bool enablePostProcess        = false;
@@ -88,13 +95,13 @@ struct RenderDebugSettings {
 };
 
 struct FrameContext {
-    std::vector<ObjectData>   *objectDatas       = nullptr;
-    std::vector<LightData>    *lightDatas        = nullptr;
-    std::vector<IconData>     *iconDatas         = nullptr;
-    std::vector<ColliderData> *colliderDatas     = nullptr;
-    std::vector<DrawGroup>    *drawGroups        = nullptr;
-    std::vector<DrawGroup>    *transparentGroups = nullptr;
-    std::vector<c_UIRect>     *uiRectGroup       = nullptr;
+    std::vector<ObjectData>    *objectDatas       = nullptr;
+    std::vector<LightData>     *lightDatas        = nullptr;
+    std::vector<IconData>      *iconDatas         = nullptr;
+    std::vector<ColliderData>  *colliderDatas     = nullptr;
+    std::vector<DrawGroup>     *drawGroups        = nullptr;
+    std::vector<DrawGroup>     *transparentGroups = nullptr;
+    std::vector<uiElementData> *uiElementDatas    = nullptr;
 
     ShadowOutputs shadows;
 

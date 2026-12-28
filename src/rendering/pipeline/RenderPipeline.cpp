@@ -41,7 +41,7 @@ void RenderPipeline::Execute(const GpuCamera &camera, int width, int height, Ren
     m_drawGroups.clear();
     m_transparentDatas.clear();
     m_transparentGroups.clear();
-    m_uiRectDatas.clear();
+    m_uiElementDatas.clear();
 
     // -------------------------
     // Get data from all objects
@@ -193,17 +193,17 @@ void RenderPipeline::Execute(const GpuCamera &camera, int width, int height, Ren
     // ---------------------------
     // Get data from all UIRect
     // ---------------------------
-    m_world->Each<c_UIRect, c_Visibility>(
-        [&] (const entt::entity, const c_UIRect &ui, const c_Visibility &vis) {
+    m_world->Each<c_UIRect, c_Visibility, c_UITransform>(
+        [&] (const entt::entity, const c_UIRect &ui, const c_Visibility &vis, const c_UITransform &t) {
             if (!vis.visible || !vis.isActive) return;
 
-            const c_UIRect data{
-                .color = ui.color,
-                .position = ui.position,
-                .size = ui.size
+            const uiElementData data {
+                .position = t.GetPosOnScreen(m_sceneFBO->GetWidth(), m_sceneFBO->GetHeight()),
+                .size = t.GetSizeOnScreen(m_sceneFBO->GetWidth(), m_sceneFBO->GetHeight()),
+                .rect = ui
             };
 
-            m_uiRectDatas.push_back(data);
+            m_uiElementDatas.push_back(data);
         }
     );
 
@@ -220,7 +220,7 @@ void RenderPipeline::Execute(const GpuCamera &camera, int width, int height, Ren
         .colliderDatas     = &m_colliderDatas,
         .drawGroups        = &m_drawGroups,
         .transparentGroups = &m_transparentGroups,
-        .uiRectGroup       = &m_uiRectDatas,
+        .uiElementDatas    = &m_uiElementDatas,
 
         .view         = camera.view,
         .projection   = camera.projection,

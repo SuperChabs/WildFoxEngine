@@ -13,7 +13,6 @@
 #include "core/CoreModule.h"
 #include "core/logging/Logger.h"
 #include "physics/PhysicsModule.h"
-#include "resource/material/MaterialManager.h"
 #include "scene/SceneManager.h"
 #include "scene/serializer/SceneSerializer.h"
 

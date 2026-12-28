@@ -15,4 +15,9 @@
  */
 namespace asRegisterUI {
     void Register(asIScriptEngine *engine);
+
+    namespace types {
+        void RegisterUITransform(asIScriptEngine *engine);
+        void RegisterUIRect(asIScriptEngine *engine);
+    }
 }

@@ -25,11 +25,11 @@ void UIPass::Execute(FrameContext &ctx) {
 
     m_shaderManager->Bind(m_shader);
 
-    for (const auto &rect : *ctx.uiRectGroup) {
-        m_shader->SetVec2("uSize", {rect.size.x, rect.size.y});
-        m_shader->SetVec2("uPos",{rect.position.x, rect.position.y});
+    for (const auto &element : *ctx.uiElementDatas) {
+        m_shader->SetVec2("uSize", {element.size.x, element.size.y});
+        m_shader->SetVec2("uPos",{element.position.x, element.position.y});
 
-        m_shader->SetVec4("uColor", rect.color);
+        m_shader->SetVec4("uColor", element.rect.color);
 
         glBindVertexArray(m_emptyVAO);
         glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);

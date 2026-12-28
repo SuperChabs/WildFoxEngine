@@ -150,6 +150,7 @@ void EditorCommandHandler::RegisterObjectCommands() const {
 
             world->AddComponent<c_Visibility>(newRect, true);
             world->AddComponent<c_UIRect>(newRect);
+            world->AddComponent<c_UITransform>(newRect);
         }
     );
 }

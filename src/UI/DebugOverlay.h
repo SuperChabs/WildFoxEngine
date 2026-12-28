@@ -25,7 +25,6 @@
 #include "panels/componentPanels/RigidBodyPanel.h"
 #include "panels/componentPanels/TagPanel.h"
 #include "panels/componentPanels/TransformPanel.h"
-#include "panels/componentPanels/UIRectPanel.h"
 
 #include "UI/debug/DebugModeBar.h"
 #include "UI/windows/EditorViewportWindow.h"
